@@ -86,8 +86,8 @@
     "schemas/exchange-v1.json": "c687b6c416066b201bc643e622815227f7c6fa2d5e9a22d854e873cb49c72641",
     "schemas/project-v1.json": "e8373fbdc59e68811b9d89f3ff3ebae51ef4e21f2451d25ee7605a766312f531",
     "schemas/result-v1.json": "6204cdc0e9c592de3344f23f77d096243511d131ba4b94310916c34ed627bbfa",
-    ".github/workflows/ci.yml": "f8abe326d1f1bcddf45f8e4f5e9118523e618f5a781f695fd34b4bf29d73475a",
-    ".github/workflows/release.yml": "310c7f922d4673b099910c48a38c6e4839993df857a53551ff5be6b44003e60a"
+    ".github/workflows/ci.yml": "71a065cbf46489cac3ff65eb2d3a164ba7c0dc7a92b278f85144bdb99268a040",
+    ".github/workflows/release.yml": "d92968e31d13564408567df1bd16378070e70137fdcca1bba8d5353d96d29579"
   },
   "local_evidence": {
     "command": "PYTHONPATH=src pytest -q -m 'not browser and not media' -k 'not test_movie'",
@@ -410,5 +410,11 @@
     },
     "installed_examples": 17,
     "installed_environment": "Python 3.13 installed wheel using local shared dependencies, not native clean 3.11/3.12 qualification"
+  },
+  "ci_action_pins": {
+    "checkout": "11d5960a326750d5838078e36cf38b85af677262",
+    "setup-python": "a26af69be951a213d495a4c3e4e4022e16d87065",
+    "upload-artifact": "ea165f8d65b6e75b540449e92b4886f43607fa02",
+    "resolved_in_run": 47578241989
   }
 }
