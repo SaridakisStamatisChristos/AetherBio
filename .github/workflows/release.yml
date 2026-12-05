@@ -29,6 +29,8 @@ jobs:
           AETHERBIO_SCREENSHOTS: qualification-locks/browser-evidence
       - run: python -m compileall -q src tests scripts benchmarks
       - run: node --check src/aetherbio/studio/static/app.js
+      - run: python -m ruff check --select E9,F63,F7,F82 src tests scripts benchmarks
+      - run: python -m mypy --check-untyped-defs --follow-imports=silent --ignore-missing-imports src/aetherbio/units.py src/aetherbio/errors.py src/aetherbio/sdk.py
       - run: >-
           python -m pip wheel --wheel-dir wheelhouse --only-binary=:all: -c requirements/runtime.in .
       - run: python scripts/lock_wheelhouse.py wheelhouse qualification-locks

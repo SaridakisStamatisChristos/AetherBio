@@ -37,7 +37,7 @@ def test_real_editor_roundtrip(tmp_path):
             page.locator('#undo').click();page.locator('#validate').click();page.locator('#status').get_by_text('Validated',exact=False).wait_for()
             page.get_by_role('button',name='Delete species A',exact=True).click();page.locator('#validate').click();page.wait_for_function("()=>/unknown|dangling/i.test(document.querySelector('#status').textContent)",timeout=15000)
             page.locator('#undo').click();page.locator('#validate').click();page.locator('#status').get_by_text('Validated',exact=False).wait_for()
-            page.get_by_role('button',name='Add channel',exact=True).click();page.locator('#validate').click();page.locator('#status').get_by_text('Validated',exact=False).wait_for();assert page.locator('#network [data-reaction]').count()==3
+            page.get_by_role('button',name='Add channel',exact=True).click();page.locator('#validate').click();page.locator('#status').get_by_text('Validated',exact=False).wait_for();page.wait_for_function("()=>document.querySelectorAll('#network [data-reaction]').length===3",timeout=15000)
             # Reopen the same persisted revision and exercise a real stale browser tab.
             page.locator('#save').click();page.locator('#status').get_by_text('Saved immutable revision',exact=False).wait_for();saved=page.evaluate('()=>({id:project.project_id,rev:revision})');other=browser.new_page();other.goto(url);other.locator('#saved').get_by_role('button',name=saved['id'],exact=True).click();other.locator('#status').get_by_text('Validated',exact=False).wait_for();assert other.evaluate('()=>revision')==saved['rev']
             page.get_by_label('Title',exact=True).fill('Revised transfer example');page.get_by_label('Title',exact=True).press('Tab');page.locator('#save').click();page.locator('#status').get_by_text('Saved immutable revision',exact=False).wait_for();assert page.evaluate('()=>revision')!=saved['rev']
@@ -49,6 +49,15 @@ def test_real_editor_roundtrip(tmp_path):
             def plan_run(plan):
                 old=page.evaluate('()=>planId');page.locator('#plan').fill(json.dumps(plan));page.locator('#runplan').click();page.wait_for_function("old=>planId && planId!==old && !document.querySelector('#runplan').disabled && document.querySelector('#status').textContent.includes('succeeded') && document.querySelector('#cases button')",arg=old,timeout=60000)
             choose('stochastic decay');run_model();plan_run({'kind':'replicates','replicates':8,'seed':42});assert page.locator('#cases button').count()==8;assert page.locator('#ensemble polygon').count()>0;capture('stochastic-ensemble')
+            # Actual paginated API values and visible table must match a separate SDK run.
+            from aetherbio.schema import Project
+            from aetherbio.sdk import simulate
+            import numpy as np
+            expected=simulate(Project.model_validate(page.evaluate('()=>project')));rid=page.evaluate('()=>run.id');values=page.request.get(url+'/api/v1/runs/'+rid+'/arrays?start=20&limit=20').json();np.testing.assert_array_equal(values['values'],expected.states[20:40]);page.locator('#next').click();assert page.locator('#table tr').nth(1).locator('td').nth(1).text_content()==str(int(expected.states[20,0]));page.locator('#prev').click()
+            # Fail a bounded, benign decay job, then cancel a real lengthy plan.
+            old_run=page.evaluate('()=>run.id');page.get_by_label('event_cap',exact=True).fill('1');page.get_by_label('event_cap',exact=True).press('Tab');page.locator('#run').click();page.wait_for_function("()=>document.querySelector('#status').textContent.includes('event budget exhausted') && !document.querySelector('#run').disabled",timeout=30000);assert page.evaluate('()=>run.id')==old_run
+            page.get_by_label('event_cap',exact=True).fill('1000000');page.get_by_label('event_cap',exact=True).press('Tab');page.locator('#plan').fill(json.dumps({'kind':'replicates','replicates':200,'seed':42}));page.locator('#runplan').click();page.locator('#cancel').wait_for();page.wait_for_function("()=>!document.querySelector('#cancel').disabled",timeout=30000);jid=page.evaluate('()=>job.id');page.locator('#cancel').click();page.wait_for_function("()=>document.querySelector('#status').textContent.includes('cancelled') && !document.querySelector('#run').disabled",timeout=30000);terminal=page.request.get(url+'/api/v1/jobs/'+jid).json();assert terminal['status']=='cancelled' and not terminal['plan_available'] and page.evaluate('()=>run.id')==old_run
+
             choose('boolean clock');run_model();assert 'period' in page.locator('#diagnostics').text_content();capture('boolean-clock')
             choose('closed compartments');run_model();assert 'not empirical biological observations' in page.locator('.scope').text_content();capture('compartment-teaching')
             choose('logistic growth');run_model();plan_run({'kind':'sweep','axes':{'parameter:K':[5,10,20],'initial:N':[1,2,3,4]}});assert page.locator('#cases button').count()==12;capture('logistic-sweep')
@@ -64,6 +73,15 @@ def test_real_editor_roundtrip(tmp_path):
             ordered=sorted(times);index=.95*(len(ordered)-1);p95=ordered[math.floor(index)]+(index%1)*(ordered[math.ceil(index)]-ordered[math.floor(index)])
             print(f'P05 measured browser p95: {p95:.3f} ms (budget 150 ms)',flush=True)
             (path/'P05-browser.json').write_text(json.dumps({'workload':'256 states, 512 channels, frozen layout','browser':browser.version,'observations_ms':times,'p95_ms':p95,'budget_ms':150,'budget_met':p95<150,'method':'keyboard activation through production handler plus two requestAnimationFrame callbacks; linear p95'},indent=2),encoding='utf-8')
+            # Build a contact sheet from real rendered screenshots, with revision/run labels.
+            from PIL import Image,ImageDraw
+            sheet=Image.new('RGB',(960,math.ceil(len(manifest)/2)*350),'white');draw=ImageDraw.Draw(sheet)
+            for i,item in enumerate(manifest):
+                x=(i%2)*480;y=(i//2)*350
+                with Image.open(path/item['file']) as image:
+                    image.thumbnail((460,300));sheet.paste(image,(x+10,y+10))
+                draw.text((x+10,y+312),item['file'][:60],fill='black');draw.text((x+10,y+327),'rev '+str(item['revision'])[:12]+' | run '+str(item['run_id'])[:12],fill='black')
+            sheet.save(path/'contact-sheet.png')
             (path/'manifest.json').write_text(json.dumps({'screenshots':manifest,'requests':requests,'page_errors':errors},indent=2),encoding='utf-8')
             assert not errors,errors;assert all(r.startswith(url) for r in requests),requests;browser.close()
     finally:proc.terminate();proc.wait(timeout=10)

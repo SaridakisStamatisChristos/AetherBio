@@ -175,3 +175,17 @@ def test_boolean_permutation_cap_and_compartment_limits():
 def test_failed_integration_cli_nonzero_and_fingerprint(tmp_path,capsys):
     p=example('exponential-decay');p=edited(p,lambda d:d['experiment'].update(event_cap=1));path=tmp_path/'bad.json';path.write_text(p.model_dump_json(by_alias=True),encoding='utf-8');assert main(['run',str(path),'--out',str(tmp_path/'failed')])==4;out=open_result(tmp_path/'failed');assert out.status=='failed' and out.diagnostics.get('reason')
     q=example('reversible-transfer');refined=edited(q,lambda d:d['experiment'].update(rtol=1e-10));assert scientific(q)[0]==scientific(refined)[0] and scientific(q)[1]!=scientific(refined)[1]
+
+
+def test_cancelled_animation_never_published(tmp_path):
+    from aetherbio.studio.jobs import Jobs
+    from aetherbio.storage import write_result
+    p=example('reversible-transfer');source=write_result(simulate(p),tmp_path/'source')
+    jobs=Jobs(tmp_path/'jobs')
+    try:
+        job=jobs.submit(p,'a'*64,'animation',{'source':str(source),'timeline':{'fps':30,'duration':10,'resolution':[1280,720]}})
+        terminal=jobs.cancel(job['id'])
+        assert terminal['status']=='cancelled' and not terminal['film_available']
+        assert not (jobs.films/job['id']).exists()
+        assert not (jobs.stage/job['id']).exists()
+    finally:jobs.close()

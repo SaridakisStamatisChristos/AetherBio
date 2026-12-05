@@ -2,12 +2,14 @@
 from __future__ import annotations
 from dataclasses import dataclass
 import math
+from typing import cast
+Dimensions=tuple[int,int,int,int,int]
 VERSION='v1'
 AVOGADRO=6.02214076e23
 TIME={'s':1.,'min':60.,'h':3600.,'day':86400.,'dimensionless':1.}
 @dataclass(frozen=True)
 class Unit:
-    dimensions:tuple[int,int,int,int,int]
+    dimensions:Dimensions
     scale:float
 
 BASE={'s':Unit((0,0,1,0,0),1),'min':Unit((0,0,1,0,0),60),'h':Unit((0,0,1,0,0),3600),'day':Unit((0,0,1,0,0),86400),'mol':Unit((1,0,0,0,0),1),'L':Unit((0,1,0,0,0),1),'mol/L':Unit((1,-1,0,0,0),1),'count':Unit((0,0,0,1,0),1),'dimensionless':Unit((0,0,0,0,0),1),'abstract_time':Unit((0,0,0,0,1),1),'L/mol':Unit((-1,1,0,0,0),1)}
@@ -15,11 +17,11 @@ def unit(name:str)->Unit:
     """Resolve only the finite declared vocabulary and its typed inverse/rate forms."""
     if name in BASE:return BASE[name]
     if '*' in name:
-        a,b=name.split('*',1);x,y=unit(a),unit(b);return Unit(tuple(i+j for i,j in zip(x.dimensions,y.dimensions)),x.scale*y.scale)
+        a,b=name.split('*',1);x,y=unit(a),unit(b);return Unit(cast(Dimensions,tuple(i+j for i,j in zip(x.dimensions,y.dimensions))),x.scale*y.scale)
     if name.endswith('^-1'):
         x=BASE['abstract_time'] if name=='dimensionless^-1' else BASE.get(name[:-3])
         if x is None:raise ValueError('unknown inverse unit: '+name)
-        return Unit(tuple(-i for i in x.dimensions),1/x.scale)
+        return Unit(cast(Dimensions,tuple(-i for i in x.dimensions)),1/x.scale)
     raise ValueError('unsupported unit: '+name)
 def convert(value:float,source:str,target:str)->float:
     """Convert dimension-compatible scalar values, refusing silent loss of range."""

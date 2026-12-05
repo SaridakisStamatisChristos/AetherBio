@@ -179,7 +179,7 @@
       "dependencies": "E3, E2.",
       "acceptance": "10-second 30fps fixture yields 300 numbered frames and verified 300-frame MP4 when qualified; duration within one frame; SSA count is never fractional; visual time mapping inspected first/middle/last; missing FFmpeg clear unsupported error and retained frames; cancellation leaves no COMPLETE film.",
       "state": "PARTIAL",
-      "remaining": "Real 300-frame/10s CPU media test measured; exact state hold and keyframes verified; native media and film cancellation audit pending."
+      "remaining": "Actual local 300-frame/10s CPU media test verified; cancellation regression passed without published film; native dedicated video gate pending."
     },
     "E5": {
       "title": "Complete UX walkthrough and visual evidence",
@@ -200,7 +200,7 @@
       "dependencies": "A4, A5, E3, F1.",
       "acceptance": "Roundtrip three neutral packets through independent reader, reject tampered hash and path traversal, installed CLI/SDK/API same numerical array and metadata for EX05; consume exported data with standalone Python fixture; documented version boundaries and native compatibility UNVERIFIED where inaccessible.",
       "state": "PARTIAL",
-      "remaining": "All gallery packets independently read with CSV/NPZ, traversal rejected; native installed API parity and external consumers remain unverified."
+      "remaining": "Installed EX05 CLI/SDK/API numerical and metadata parity passed on local 3.13 wheel with shared dependencies; native 3.11/3.12 clean wheel requalification pending; external consumers UNVERIFIED as required."
     },
     "F3": {
       "title": "Cross-platform scientific and adversarial CI",
@@ -225,9 +225,9 @@
     }
   },
   "followup": {
-    "scoped_run": 47576893424,
-    "core_passed": 229,
-    "browser_repair": "Bind observation to new plan ID; submission lock; preserve comparison on incompatible inputs. Reverification pending.",
-    "local_regression": "233 passed, 1 skipped, 3 deselected; 52 focused integration/artifact tests passed after schema checks."
+    "scoped_run": 47577667886,
+    "core_passed": 234,
+    "browser_repair": "Invalidate old validation state on edits, mark loading/validating before fetch, reject changed payloads, wait for real new graph; actual cancellation, failed job and paginated array tests plus real contact sheet added. Reverification pending.",
+    "local_regression": "234 passed, 1 skipped, 3 deselected; installed CLI/SDK/API exact parity on 101 rows and 6 pages; 17 offline examples (Python 3.13 with shared dependencies)."
   }
 }
