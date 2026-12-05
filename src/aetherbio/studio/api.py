@@ -12,7 +12,7 @@ from ..schema import Project
 from ..core import compile_model
 from ..storage import save_revision,open_revision,open_result,child,read_json,digest,RevisionConflict,ArtifactCorrupt,scientific
 from ..analysis import analyze
-from ..render import render
+from ..render import render, render_plate, presentation_tracks
 from .jobs import Jobs
 
 
@@ -51,13 +51,13 @@ def create_app(workspace:Path,port=8772):
     @app.get('/health/live')
     def live():return {'status':'live'}
     @app.get('/health/ready')
-    def ready():return {'status':'ready','core':doctor()['core']}
+    def ready():return {'status':'ready','core':doctor(root)['core']}
     def run_path(id):
         if '--' in id:
             plan,case=id.split('--',1);return child(child(jobs.plans,plan),case)
         return child(jobs.runs,id)
     @app.get('/api/v1/capabilities')
-    def capabilities():return {**doctor(),'session_token':token,'plots':['trajectory','phase','stoichiometry','rates','conservation','analytic','boolean','fractions']}
+    def capabilities():return {**doctor(root),'session_token':token,'plots':['trajectory','phase','stoichiometry','rates','conservation','analytic','boolean','fractions']}
     @app.get('/api/v1/examples')
     def gallery():return examples()
     @app.get('/api/v1/examples/{name}')
@@ -111,8 +111,9 @@ def create_app(workspace:Path,port=8772):
         source=run_path(body['run_id']);r=open_result(source)
         from ..render import timeline
         spec=body['timeline']
-        if not isinstance(spec,dict) or set(spec)-{'fps','duration','resolution','mapping'}:raise ValueError('invalid timeline settings')
-        timeline(r,spec.get('fps',30),spec.get('duration',10),spec.get('mapping','nearest'))
+        if not isinstance(spec,dict) or set(spec)-{'fps','duration','resolution','mapping','camera','annotations','theme','annotation','axis_limits'}:raise ValueError('invalid timeline settings')
+        presentation_tracks(timeline(r,spec.get('fps',30),spec.get('duration',10),spec.get('mapping','nearest')),spec)
+        if spec.get('resolution',[1920,1080]) not in ([1920,1080],[1080,1920],[1280,720],[720,1280],[640,360]) or spec.get('theme','light') not in ('light','dark'):raise ValueError('invalid presentation dimensions/theme')
         try:return jobs.submit(r.project,digest(r.project.model_dump(by_alias=True)),'animation',{'source':str(source),'timeline':spec})
         except OverflowError as e:raise HTTPException(429,str(e))
     @app.get('/api/v1/films/{id}')
@@ -140,17 +141,35 @@ def create_app(workspace:Path,port=8772):
         summary=read_json(child(jobs.plans,body['plan_id'])/'plan.json');name=uuid.uuid4().hex+'.'+body['format'];render_ensemble(summary,exports/name);return {'url':'/api/v1/download/'+name}
     @app.post('/api/v1/exports')
     def export(body:dict):
-        if set(body)!={'run_id','kind','format'} or body['format'] not in ('svg','png','csv'):raise ValueError('invalid export')
-        r=open_result(run_path(body['run_id']));name=uuid.uuid4().hex+'.'+body['format'];dst=exports/name
-        if body['format']=='csv':
+        if set(body)-{'run_id','kind','format','settings','panels'} or not {'run_id','kind','format'}<=set(body) or body['format'] not in ('svg','png','csv','neutral'):raise ValueError('invalid export')
+        r=open_result(run_path(body['run_id']));fmt=body['format'];name=uuid.uuid4().hex+'.'+('zip' if fmt=='neutral' else fmt);dst=exports/name
+        if fmt in ('csv','neutral'):
             from ..storage import exchange
-            exchange(r,'csv',dst)
-        else:render(r,body['kind'],dst)
+            if fmt=='csv':exchange(r,'csv',dst)
+            else:
+                import tempfile,zipfile
+                with tempfile.TemporaryDirectory(dir=exports) as temp:
+                    packet=exchange(r,'neutral',Path(temp)/'packet')
+                    with zipfile.ZipFile(dst,'x',compression=zipfile.ZIP_DEFLATED) as z:
+                        for path in sorted(packet.rglob('*')):
+                            if path.is_file():z.write(path,path.relative_to(packet).as_posix())
+        else:
+            settings=body.get('settings',{})
+            if not isinstance(settings,dict) or set(settings)-{'theme','annotation','axis_limits','size'}:raise ValueError('invalid plot settings')
+            if settings.get('theme','light') not in ('light','dark'):raise ValueError('invalid theme')
+            presentation_tracks([{'frame':0}],settings)
+            size=settings.get('size',[12.8,7.2] if body['kind']!='plate' else [19.2,10.8])
+            if size not in ([12.8,7.2],[7.2,12.8],[19.2,10.8],[10.8,19.2]):raise ValueError('unsupported plot size')
+            if body['kind']=='plate':
+                panels=body.get('panels')
+                if not isinstance(panels,list) or not 1<=len(panels)<=4 or any(not isinstance(k,str) for k in panels) or len(set(panels))!=len(panels):raise ValueError('one to four distinct panels required')
+                render_plate(r,panels,dst,size=tuple(size),theme=settings.get('theme','light'),annotations={k:settings.get('annotation') for k in panels},axis_limits={k:settings.get('axis_limits') for k in panels})
+            else:render(r,{'kind':body['kind'],**settings},dst)
         return {'url':'/api/v1/download/'+name}
     @app.get('/api/v1/download/{name}')
     def download(name:str):
         import re
-        if not re.fullmatch(r'[a-f0-9]{32}\.(svg|png|csv)',name):raise ValueError('invalid export ID')
+        if not re.fullmatch(r'[a-f0-9]{32}\.(svg|png|csv|zip)',name):raise ValueError('invalid export ID')
         p=exports/name
         if p.is_symlink() or not p.is_file():raise HTTPException(404)
         return FileResponse(p,filename=name)

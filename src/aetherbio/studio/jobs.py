@@ -8,11 +8,18 @@ import psutil
 from ..schema import Project
 from ..core import simulate
 from ..analysis import run_plan
-from ..storage import write_result,open_result,atomic,canonical,read_json,child,ArtifactCorrupt
+from ..storage import write_result,open_result,atomic,canonical,read_json,child,ArtifactCorrupt,file_hash
 from ..render import animate
 
 
 def worker(project,stage,kind='trajectory',spec=None):
+    try:_execute_worker(project,stage,kind,spec)
+    except Exception as exc:
+        atomic(Path(stage)/'worker-error.json',canonical({'type':type(exc).__name__,'reason':str(exc)[:1000]}))
+        raise
+
+
+def _execute_worker(project,stage,kind='trajectory',spec=None):
     p=Project.model_validate(project);stage=Path(stage)
     if kind=='trajectory':write_result(simulate(p),stage/'result')
     elif kind=='plan':
@@ -84,13 +91,21 @@ class Jobs:
             if j.status=='running':
                 p.join()
                 try:
-                    if p.exitcode!=0:raise ValueError('worker exited nonzero')
+                    if p.exitcode!=0:
+                        error=folder/'worker-error.json';raise ValueError(read_json(error)['reason'] if error.is_file() else 'worker exited nonzero')
                     if j.kind=='trajectory':
                         result=open_result(folder/'result');(folder/'result').rename(self.runs/j.id);j.status=result.status;j.reason=result.diagnostics.get('reason')
                     elif j.kind=='plan':
-                        result=read_json(folder/'result'/'plan.json');(folder/'result').rename(self.plans/j.id);j.status='succeeded' if result['counts']['failed']==result['counts']['cancelled']==0 else 'failed';j.reason=None if j.status=='succeeded' else 'one or more plan cases failed'
+                        plan=folder/'result'
+                        if (plan/'COMPLETE').read_bytes()!=b'plan\n':raise ArtifactCorrupt('incomplete plan')
+                        result=read_json(plan/'plan.json')
+                        for case,status in result['case_status'].items():
+                            if open_result(child(plan,case)).status!=status:raise ArtifactCorrupt('plan case status mismatch')
+                        plan.rename(self.plans/j.id);j.status='succeeded' if result['counts']['failed']==result['counts']['cancelled']==0 else 'failed';j.reason=None if j.status=='succeeded' else 'one or more plan cases failed'
                     else:
                         if not (folder/'result.mp4').is_file():raise ValueError('video output absent')
+                        report=read_json(folder/'result.frames'/'video.json')
+                        if report['sha256']!=file_hash(folder/'result.mp4'):raise ArtifactCorrupt('video checksum mismatch')
                         folder.rename(self.films/j.id);j.status='succeeded'
                 except Exception as e:j.status='failed';j.reason=str(e)
                 p.close();j.process=None

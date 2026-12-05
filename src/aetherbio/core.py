@@ -68,22 +68,33 @@ def compile_model(m:Population|Network|Boolean)->CompiledModel:
             for k,v in r.reactants.items(): A[index[k],j]=v
             for k,v in r.products.items(): B[index[k],j]=v
         S=B-A; count=m.mode=='count'; incidence=[tuple((int(i),int(A[i,j])) for i in np.flatnonzero(A[:,j])) for j in range(len(reactions))]
+        # Compile coefficient units once. Two indexed factors cover the bounded
+        # zero/first/second-order vocabulary without a Python loop over channels.
+        coefficients=np.array([convert(r.rate.vmax if isinstance(r.rate,Saturation) else r.rate.k,m.time_unit+'^-1','s^-1') for r in reactions])
+        first=np.full(len(reactions),len(ids),dtype=np.intp);second=first.copy()
+        sat=[]
+        for j,r in enumerate(reactions):
+            reactant_indices=[i for i,a in incidence[j] for _ in range(a)]
+            if reactant_indices:first[j]=reactant_indices[0]
+            if len(reactant_indices)==2:second[j]=reactant_indices[1]
+            if isinstance(r.rate,Saturation):sat.append((j,reactant_indices[0],r.rate.km))
         def rates(y):
-            out=[]
-            for j,r in enumerate(reactions):
-                law=r.rate
-                if isinstance(law,Saturation):
-                    c=float(y[incidence[j][0][0]])
-                    # No state clipping: solver may approach zero from below internally.
-                    v=(law.vmax/scale)*(c/(law.km+c))
-                else:
-                    v=convert(law.k,m.time_unit+'^-1','s^-1')
-                    for i,a in incidence[j]:
-                        x=y[i]
-                        v*=math.comb(int(x),a) if count else float(x)**a
-                out.append(v)
-            result=np.array(out,dtype=float)
-            if not np.all(np.isfinite(result)) or (count and np.any(result<0)): raise FloatingPointError('invalid rate')
+            if count:
+                # Preserve exact integer combinatorics before conversion to propensity.
+                if np.asarray(y).dtype.kind not in 'iu' or np.any(y<0):raise ValueError('integer count state required')
+                out=[]
+                for j,k in enumerate(coefficients):
+                    v=float(k)
+                    for i,a in incidence[j]:v*=math.comb(int(y[i]),a)
+                    out.append(v)
+                result=np.asarray(out,dtype=float)
+            else:
+                with np.errstate(over='raise',invalid='raise',divide='raise'):
+                    padded=np.append(np.asarray(y,dtype=float),1.)
+                    result=(coefficients*padded[first])*padded[second]
+                    for j,i,km in sat:
+                        c=float(y[i]);result[j]=coefficients[j]*(c/(km+c))
+            if not np.all(np.isfinite(result)) or (count and np.any(result<0)):raise FloatingPointError('invalid rate')
             return result
         def rhs(t,y): return S@rates(y)
         return CompiledModel(ids,tuple(s.unit for s in species),np.array([s.initial for s in species],dtype=np.int64 if count else float),None if count else rhs,tuple(r.id for r in reactions),A,B,rates,count)
@@ -131,8 +142,10 @@ def conservation(c:CompiledModel,y:np.ndarray)->dict:
     else:
         basis=null_space(S.T); rank=S.shape[0]-basis.shape[1]
     residual=basis.T@S
+    singular=np.linalg.svd(S.astype(float),compute_uv=False) if S.shape[1] else np.empty(0)
+    rank_threshold=max(S.shape)*np.finfo(float).eps*float(singular[0]) if len(singular) else 0.
     drift=(y.astype(float)-y[0].astype(float))@basis if len(y) else np.empty((0,basis.shape[1]))
-    return {'rank':rank,'basis':basis.tolist(),'null_residual_max':float(np.max(np.abs(residual),initial=0)), 'absolute_drift_max':float(np.max(np.abs(drift),initial=0)), 'total_conserved':bool(np.all(S.sum(axis=0)==0)),'basis_kind':'numerical algebraic invariant'}
+    return {'rank':rank,'rank_threshold':rank_threshold,'basis':basis.tolist(),'null_residual_max':float(np.max(np.abs(residual),initial=0)), 'absolute_drift_max':float(np.max(np.abs(drift),initial=0)), 'scaled_drift_max':float(np.max(np.abs(drift)/np.maximum(1.,np.abs(y[0].astype(float)@basis)),initial=0)) if len(y) else 0., 'total_conserved':bool(np.all(S.sum(axis=0)==0)),'basis_kind':'numerical algebraic invariant'}
 
 def simulate(project:Project,config=None,cancellation=None)->RunResult:
     """Run a validated project. Times returned in canonical seconds or dimensionless ticks."""
@@ -156,6 +169,8 @@ def simulate(project:Project,config=None,cancellation=None)->RunResult:
                 except (ArithmeticError,ValueError) as ex: status='failed'; diag['reason']=str(ex)
             if c.stoichiometry is not None:
                 diag['conservation']=conservation(c,yy)
+                if not c.exact_count and diag['conservation']['scaled_drift_max']>1e-7:
+                    status='failed';diag['reason']='algebraic invariant drift exceeded tolerance'
                 if diag['conservation']['total_conserved']:
                     if c.exact_count:
                         total=sum(int(v) for v in c.initial); exact=all(sum(int(v) for v in row)==total for row in yy);diag['exact_total_conserved']=exact
@@ -165,6 +180,7 @@ def simulate(project:Project,config=None,cancellation=None)->RunResult:
                         if drift>1e-7:status='failed';diag['reason']='concentration conservation violation'
             if isinstance(m,Population) and m.family=='lotka_volterra' and np.all(yy>0):
                 q={a.id:a.value for a in m.parameters};x,z=yy.T;H=q['delta']*x-q['gamma']*np.log(x)+q['beta']*z-q['alpha']*np.log(z);diag['lv_first_integral_drift']=float(np.max(np.abs(H-H[0])))
+                if not np.isfinite(H).all():status='failed';diag['reason']='nonfinite first integral'
             if isinstance(m,Population) and m.family.endswith('_teaching'):
                 total=float(c.initial.sum()); drift=float(np.max(np.abs(yy.sum(axis=1)-total))/total); diag['population_drift']=drift
                 if drift>1e-7: status='failed'; diag['reason']='population conservation violation'

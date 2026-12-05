@@ -11,7 +11,6 @@ if ($Wheelhouse) {
   if (!$Lockfile) { throw 'Set -Lockfile to the reviewed native requirements lock' }
   & $V -m pip install --no-index --find-links $Wheelhouse --require-hashes -r $Lockfile
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-  & $V -m pip install --no-index --find-links $Wheelhouse --no-deps aetherbio
 } else { & $V -m pip install -c "$Root/requirements/runtime.in" $Root }
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & $V -m pip check

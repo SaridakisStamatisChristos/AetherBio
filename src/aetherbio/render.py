@@ -22,14 +22,16 @@ def recorded_states(result:RunResult):
     if ts[-1]<result.time[-1]:ts.append(float(result.time[-1]));ys.append(y.copy())
     return np.array(ts),np.array(ys,dtype=np.int64),'exact recorded events (right-continuous)'
 
-def _figure(result,kind='trajectory',theme='light',size=(12.8,7.2),upto=None,frame=None,annotation=None,axis_limits=None):
+def _figure(result,kind='trajectory',theme='light',size=(12.8,7.2),upto=None,frame=None,annotation=None,axis_limits=None,target=None):
     from matplotlib.figure import Figure
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib import rc_context
     from .schema import Boolean
     dark=theme=='dark';bg='#101820' if dark else '#ffffff';fg='#f1f5f9' if dark else '#172532'
     with rc_context({'text.color':fg,'axes.labelcolor':fg,'xtick.color':fg,'ytick.color':fg,'axes.edgecolor':fg,'svg.fonttype':'none','text.parse_math':False}):
-        fig=Figure(figsize=size,facecolor=bg,layout='constrained');FigureCanvasAgg(fig);ax=fig.add_subplot(111,facecolor=bg)
+        if target is None:
+            fig=Figure(figsize=size,facecolor=bg,layout='constrained');FigureCanvasAgg(fig);ax=fig.add_subplot(111,facecolor=bg)
+        else:fig,ax=target;ax.set_facecolor(bg)
         y=result.states;t=result.time;units=result.units; c=compile_model(result.project.model);limit=len(t) if upto is None else upto+1
         if result.status!='succeeded':raise ValueError('cannot publish failed trajectory as valid scientific plot')
         if kind=='trajectory':
@@ -93,14 +95,76 @@ def _figure(result,kind='trajectory',theme='light',size=(12.8,7.2),upto=None,fra
             if 'x' in axis_limits:ax.set_xlim(*axis_limits['x'])
             if 'y' in axis_limits:ax.set_ylim(*axis_limits['y'])
         if annotation:ax.text(.02,.98,annotation,transform=ax.transAxes,va='top',color=fg,fontsize=8,wrap=True)
-        ax.grid(alpha=.15);ax.set_title(result.project.title+' — '+kind.replace('-',' '),color=fg);mh,_=scientific(result.project);fig.suptitle(SCOPE,fontsize=9,color=fg);fig.text(.01,.005,f'Method: {result.project.experiment.method} | Model: {mh[:12]} | Declared assumptions: '+ '; '.join(result.project.provenance.assumptions)[:140],fontsize=6,color=fg);return fig
+        ax.grid(alpha=.15);ax.set_title(result.project.title+' — '+kind.replace('-',' '),color=fg)
+        if target is None:_caption(fig,result,fg)
+        return fig
+
+def _caption(fig,result,fg):
+    mh,_=scientific(result.project)
+    fig.suptitle(SCOPE,fontsize=9,color=fg)
+    fig.text(.01,.005,f'Method: {result.project.experiment.method} | Model: {mh[:12]} | Declared assumptions: '+ '; '.join(result.project.provenance.assumptions)[:140],fontsize=6,color=fg,parse_math=False)
+
+
+def presentation_tracks(rows,spec):
+    """Validate keyframes and resolve per-frame camera and annotation state.
+
+    Frame indices are presentation indices, never solver steps. Camera limits
+    interpolate linearly; annotation text is a right-continuous held value.
+    """
+    def limits(value):
+        if not isinstance(value,dict) or set(value)-{'x','y'}:raise ValueError('invalid axis limits')
+        out={}
+        for k,axis in value.items():
+            if not isinstance(axis,list) or len(axis)!=2 or any(type(v) not in (int,float) or not math.isfinite(v) for v in axis) or axis[0]>=axis[1]:raise ValueError('axis limits must be finite increasing pairs')
+            out[k]=axis
+        return out
+    base=limits(spec.get('axis_limits',{}));ann=spec.get('annotation','')
+    if not isinstance(ann,str) or len(ann)>500:raise ValueError('invalid annotation')
+    tracks={}
+    for key in ('camera','annotations'):
+        raw=spec.get(key,[])
+        if not isinstance(raw,list) or len(raw)>100:raise ValueError('invalid presentation track')
+        last=-1;tracks[key]=[]
+        for item in raw:
+            if not isinstance(item,dict) or set(item)!={'frame','limits' if key=='camera' else 'text'}:raise ValueError('invalid keyframe')
+            idx=item['frame']
+            if type(idx) is not int or not last<idx<len(rows):raise ValueError('keyframes must be sorted, unique and in range')
+            last=idx
+            if key=='camera':
+                value=limits(item['limits'])
+                if set(value)!={'x','y'}:raise ValueError('camera keyframes require both x and y limits')
+            else:
+                value=item['text']
+                if not isinstance(value,str) or len(value)>500:raise ValueError('invalid annotation')
+            tracks[key].append((idx,value))
+    for row in rows:
+        i=row['frame'];cam=tracks['camera'];a=tracks['annotations'];current=dict(base)
+        if cam:
+            frames=[k for k,_ in cam]
+            for k in ('x','y'):
+                current[k]=[float(np.interp(i,frames,[v[k][j] for _,v in cam])) for j in range(2)]
+        row['axis_limits']=current;row['annotation']=next((v for k,v in reversed(a) if k<=i),ann)
+    return rows
+
+
+def frame_arrays(t,y,row):
+    """Return trajectory prefix on the declared presentation time mapping."""
+    display=row['display_time'];end=int(np.searchsorted(t,display,side='right'))
+    draw_t=t[:max(1,end)];draw_y=y[:max(1,end)]
+    if display>draw_t[-1]:
+        v=np.array([np.interp(display,t,y[:,i]) for i in range(y.shape[1])]) if row['mapping']=='linear presentation interpolation' else draw_y[-1]
+        draw_t=np.append(draw_t,display);draw_y=np.vstack([draw_y,v])
+    return draw_t,draw_y
+
 
 def render(result:RunResult,PlotSpec,destination):
     """Write SVG or PNG without overwriting existing artifacts."""
     dst=Path(destination);spec={'kind':PlotSpec} if isinstance(PlotSpec,str) else PlotSpec
     if dst.suffix.lower() not in ('.svg','.png'):raise ValueError('expected SVG or PNG')
     fig=_figure(result,spec.get('kind','trajectory'),spec.get('theme','light'),tuple(spec.get('size',[12.8,7.2])),annotation=spec.get('annotation'),axis_limits=spec.get('axis_limits'))
-    with dst.open('xb') as f:fig.savefig(f,format=dst.suffix[1:],dpi=100)
+    from matplotlib import rc_context
+    with rc_context({'svg.fonttype':'none','text.parse_math':False}):
+        with dst.open('xb') as f:fig.savefig(f,format=dst.suffix[1:],dpi=100)
     fig.clear();return dst
 
 def timeline(result:RunResult,fps=30,duration=10,mapping='nearest'):
@@ -128,12 +192,26 @@ def timeline(result:RunResult,fps=30,duration=10,mapping='nearest'):
 
 def animate(result:RunResult,TimelineSpec,output):
     """Render integer frame timeline; optional video with verified frame count."""
-    dst=Path(output);spec=TimelineSpec;fps=spec.get('fps',30);duration=spec.get('duration',10);rows=timeline(result,fps,duration,spec.get('mapping','nearest'));size=spec.get('resolution',[1920,1080])
+    dst=Path(output);spec=TimelineSpec;fps=spec.get('fps',30);duration=spec.get('duration',10);rows=presentation_tracks(timeline(result,fps,duration,spec.get('mapping','nearest')),spec);size=spec.get('resolution',[1920,1080])
     if size not in ([1920,1080],[1080,1920],[1280,720],[720,1280],[640,360]):raise ValueError('unsupported resolution')
     if dst.exists():raise FileExistsError(dst)
     frames=dst.with_suffix('.frames') if dst.suffix=='.mp4' else dst;frames.mkdir(parents=True,exist_ok=False)
+    # Reuse a single Agg figure: the mathematical samples, fixed axes, and
+    # provenance are unchanged. Only the recorded prefix and presentation artists move.
+    c=compile_model(result.project.model)
+    t,y,_=recorded_states(result) if c.exact_count and len(result.events)<=100000 else (result.time,result.states,'observations')
+    fig=_figure(result,size=(size[0]/100,size[1]/100),frame=rows[0],theme=spec.get('theme','light'))
+    ax=fig.axes[0];lines=ax.lines[:len(result.ids)];marker=ax.lines[len(result.ids)];caption=ax.texts[0]
+    annotation=ax.text(.02,.98,'',transform=ax.transAxes,va='top',fontsize=8,wrap=True,parse_math=False)
+    fixed={'x':ax.get_xlim(),'y':ax.get_ylim()}
+    fig.canvas.draw();fig.set_layout_engine(None)
     for row in rows:
-        i=row['frame'];fig=_figure(result,size=(size[0]/100,size[1]/100),frame=row,annotation=spec.get('annotation'),axis_limits=spec.get('axis_limits'));fig.savefig(frames/f'{i:06d}.png',dpi=100);fig.clear()
+        i=row['frame'];draw_t,draw_y=frame_arrays(t,y,row)
+        for j,line in enumerate(lines):line.set_data(draw_t,draw_y[:,j])
+        marker.set_xdata([row['display_time']]*2);caption.set_text(row['mapping']+' | t='+format(row['display_time'],'.6g'));annotation.set_text(row['annotation'])
+        ax.set_xlim(*row['axis_limits'].get('x',fixed['x']));ax.set_ylim(*row['axis_limits'].get('y',fixed['y']))
+        fig.savefig(frames/f'{i:06d}.png',dpi=100)
+    fig.clear()
     atomic(frames/'timeline.json',canonical(rows))
     if dst.suffix!='.mp4':return frames
     ff=shutil.which('ffmpeg');probe=shutil.which('ffprobe')
@@ -148,22 +226,24 @@ def animate(result:RunResult,TimelineSpec,output):
         if tmp.exists():tmp.unlink()
 
 
-def render_plate(result:RunResult,kinds,destination,*,size=(19.2,10.8),theme='light'):
-    """Compose publication plate from independently rendered authoritative panels."""
+def render_plate(result:RunResult,kinds,destination,*,size=(19.2,10.8),theme='light',annotations=None,axis_limits=None):
+    """Render vector or raster multi-panel plate directly from scientific arrays."""
     if not 1<=len(kinds)<=4:raise ValueError('one to four panels required')
     from matplotlib.figure import Figure
     from matplotlib.backends.backend_agg import FigureCanvasAgg
-    import io
-    from PIL import Image
-    fig=Figure(figsize=size,layout='constrained');FigureCanvasAgg(fig)
-    for i,kind in enumerate(kinds):
-        panel=_figure(result,kind,theme,(size[0]/(2 if len(kinds)>1 else 1),size[1]/(2 if len(kinds)>2 else 1)))
-        buf=io.BytesIO();panel.savefig(buf,format='png',dpi=120);buf.seek(0)
-        ax=fig.add_subplot(2 if len(kinds)>2 else 1,2 if len(kinds)>1 else 1,i+1);ax.imshow(np.array(Image.open(buf)));ax.set_axis_off();panel.clear()
+    from matplotlib import rc_context
+    bg='#101820' if theme=='dark' else '#ffffff';fg='#f1f5f9' if theme=='dark' else '#172532'
     dst=Path(destination)
-    if dst.suffix!='.png':raise ValueError('raster plate requires PNG; individual plots retain vector SVG')
-    with dst.open('xb') as f:fig.savefig(f,format='png',dpi=100)
-    fig.clear();return dst
+    if dst.suffix not in ('.png','.svg'):raise ValueError('expected SVG or PNG plate')
+    with rc_context({'text.color':fg,'axes.labelcolor':fg,'xtick.color':fg,'ytick.color':fg,'axes.edgecolor':fg,'svg.fonttype':'none','text.parse_math':False}):
+        fig=Figure(figsize=size,facecolor=bg,layout='constrained');FigureCanvasAgg(fig)
+        for i,kind in enumerate(kinds):
+            ax=fig.add_subplot(2 if len(kinds)>2 else 1,2 if len(kinds)>1 else 1,i+1)
+            _figure(result,kind,theme,target=(fig,ax),annotation=(annotations or {}).get(kind),axis_limits=(axis_limits or {}).get(kind))
+        _caption(fig,result,fg)
+        with dst.open('xb') as f:fig.savefig(f,format=dst.suffix[1:],dpi=100)
+        fig.clear()
+    return dst
 
 
 def render_ensemble(summary,destination):
@@ -174,7 +254,9 @@ def render_ensemble(summary,destination):
     fig=Figure(figsize=(12.8,7.2),layout='constrained');FigureCanvasAgg(fig);ax=fig.add_subplot(111);t=np.array(summary['time']);q=np.array(summary['quantiles']);mean=np.array(summary['mean'])
     for j,(name,u) in enumerate(zip(summary['ids'],summary['units'])):
         line,=ax.plot(t,mean[:,j],label=f'{name} mean [{u}]');ax.fill_between(t,q[0,:,j],q[2,:,j],color=line.get_color(),alpha=.18)
-    ax.set_xlabel('Time (canonical basis)');ax.set_ylabel('State');ax.set_title('Empirical 5–95% sample spread, not a confidence interval');ax.legend();fig.suptitle(SCOPE,fontsize=9);dst=Path(destination)
+    ax.set_xlabel('Time ['+summary['time_unit']+']');ax.set_ylabel('State');ax.set_title('Empirical 5–95% sample spread, not a confidence interval');ax.legend();fig.suptitle(SCOPE,fontsize=9);dst=Path(destination)
     if dst.suffix not in ('.png','.svg'):raise ValueError('unsupported plot format')
-    with dst.open('xb') as f:fig.savefig(f,format=dst.suffix[1:],dpi=100)
+    from matplotlib import rc_context
+    with rc_context({'svg.fonttype':'none','text.parse_math':False}):
+        with dst.open('xb') as f:fig.savefig(f,format=dst.suffix[1:],dpi=100)
     fig.clear();return dst

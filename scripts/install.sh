@@ -9,7 +9,6 @@ V="$ROOT/.venv/bin/python"
 if [ "${WHEELHOUSE:-}" ]; then
   LOCK=${LOCKFILE:?Set LOCKFILE to the reviewed native requirements lock}
   "$V" -m pip install --no-index --find-links "$WHEELHOUSE" --require-hashes -r "$LOCK"
-  "$V" -m pip install --no-index --find-links "$WHEELHOUSE" --no-deps aetherbio
 else
   "$V" -m pip install -c "$ROOT/requirements/runtime.in" "$ROOT"
 fi

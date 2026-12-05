@@ -13,8 +13,13 @@ def example(name):
     if name not in examples():raise ValueError('unknown example')
     from .schema import Project
     return Project.model_validate_json(importlib.resources.files('aetherbio').joinpath('examples',name+'.json').read_text(encoding='utf-8'))
-def doctor():
-    return {'core':True,'scope':SCOPE,'versions':{n:importlib.metadata.version(n) for n in ('numpy','scipy','pydantic','matplotlib')},'ffmpeg':bool(shutil.which('ffmpeg')),'ffprobe':bool(shutil.which('ffprobe'))}
+def doctor(workspace=None):
+    import importlib, tempfile
+    names=('numpy','scipy','pydantic','matplotlib','fastapi','uvicorn','networkx','psutil')
+    for name in names:importlib.import_module(name)
+    root=Path(workspace).resolve() if workspace is not None else Path.cwd()
+    with tempfile.TemporaryFile(dir=root):pass
+    return {'core':True,'scope':SCOPE,'python':sys.version.split()[0],'workspace_writable':True,'versions':{n:importlib.metadata.version(n) for n in names},'ffmpeg':bool(shutil.which('ffmpeg')),'ffprobe':bool(shutil.which('ffprobe'))}
 def output(obj,path=None):
     data=canonical(obj)+b'\n'
     if path:

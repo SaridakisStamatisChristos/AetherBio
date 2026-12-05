@@ -1,0 +1,227 @@
+{
+  "qualified": false,
+  "baseline_commit": "c6e0942a0bfa31686912828afa0e92d23eff08b7",
+  "prior_native_failure": {
+    "run": 47574157562,
+    "cause": "Header object not JSON serializable in wheel lock generator",
+    "affected": [
+      "ubuntu-3.11",
+      "ubuntu-3.12",
+      "windows-3.11",
+      "windows-3.12"
+    ],
+    "repair": "BytesParser with explicit text normalization, application wheel hash and encoded-license regression"
+  },
+  "gates": {
+    "A1": {
+      "title": "Repository and dependency baseline",
+      "dependencies": "None (root package).",
+      "acceptance": "Fresh native Windows and Ubuntu environments install core from pinned wheels; python -m aetherbio.cli doctor resolves imports; offline run with network denied; optional backend absence does not prevent core import; record locks and license inventory. Initial local scope before F1 packaging.",
+      "state": "PARTIAL",
+      "remaining": "Native wheel hashes and license inventory must be observed after shared header-serialization repair; manual review pending."
+    },
+    "A2": {
+      "title": "Typed model and experiment schema",
+      "dependencies": "A1.",
+      "acceptance": "Round-trip every EX01–EX16 schema; reject at least 30 malformed cases including duplicate IDs, NaN, bool-as-int, unsupported rate law, zero volume, negative count, dangling reaction, incompatible solver, repeated time; compare generated JSON Schema with runtime validators.",
+      "state": "PARTIAL",
+      "remaining": "Round trips and malformed corpus exercised; review published schema/runtime parity beyond gallery cases."
+    },
+    "A3": {
+      "title": "Unit registry and model compiler",
+      "dependencies": "A2.",
+      "acceptance": "Equivalent second/minute models produce equivalent canonical derivatives and trajectories within tolerance; reject incompatible units and count/amount confusion. Permuting model declarations preserves ID-indexed outputs; compiler never mutates input; property tests on 100 valid and invalid small conversion cases.",
+      "state": "PARTIAL",
+      "remaining": "100 conversion and 100 network permutation cases exercised; review extreme finite underflow and input immutability coverage."
+    },
+    "A4": {
+      "title": "SDK, CLI and error vocabulary",
+      "dependencies": "A2, A3.",
+      "acceptance": "Installed or editable package CLI validation matches SDK reports on 20 cases; invalid commands nonzero with expected code; no partial success on exceptions; no import of optional libraries; command help and doctor usable on both OSes.",
+      "state": "PARTIAL",
+      "remaining": "20 CLI/SDK agreement cases passed; installed native entrypoint/optional-backend verification pending."
+    },
+    "A5": {
+      "title": "Immutable workspace, job and result contracts",
+      "dependencies": "A2, A4.",
+      "acceptance": "Tests: stale save 409-equivalent, interruption before pointer publication retains previous revision, corruption detected, cancelled worker cannot publish success, exact hash roundtrip; synthetic worker cancellation under five seconds on reference CI host; no filesystem escape on ten adversarial paths.",
+      "state": "PARTIAL",
+      "remaining": "Interruption, stale revision, corruption, budget and cancel tests implemented; native timing/ten-path audit pending."
+    },
+    "B1": {
+      "title": "Deterministic ODE adapter and diagnostics",
+      "dependencies": "A3, A4, A5.",
+      "acceptance": "EX01 analytic decay max absolute error ≤1e-6 for RK45 default; DOP853 ≤1e-7; two stiff linear-decay modes Radau/BDF within 1e-5; zero horizon one state; injected failure partial result not success; exact output shape and endpoints.",
+      "state": "PARTIAL",
+      "remaining": "Stiff and nonstiff references, zero horizon and failure tests passed locally; new native evidence pending."
+    },
+    "B2": {
+      "title": "Exponential and logistic families",
+      "dependencies": "B1.",
+      "acceptance": "Compare all reference cases in M03 to closed forms at 101 samples; max error 1e-6 times max(1,K,N0); test N0=0, r=0, N0>K and negative exponential r; scaling time unit invariant; equilibrium classification correct for r=0 and r>0.",
+      "state": "PARTIAL",
+      "remaining": "Logistic/decay, time conversion and zero-growth equilibria covered; new native evidence pending."
+    },
+    "B3": {
+      "title": "Two-species dynamics and transfer",
+      "dependencies": "B1, B2.",
+      "acceptance": "Positive LV trajectory invariant drift ≤1e-5 over t=0..10 at stated tolerances; imaginary equilibrium eigenvalues not labeled asymptotically stable; zero initial predator remains zero; symmetric singular competition reports continuum or nonunique; permutation of species with corresponding parameters maps trajectory.",
+      "state": "PARTIAL",
+      "remaining": "LV invariant and singular equilibrium tests covered; explicit population permutation/boundary coverage needs final review."
+    },
+    "B4": {
+      "title": "Steady-state and conservation diagnostics",
+      "dependencies": "B1, B3.",
+      "acceptance": "Check scalar logistic derivative at K and zero against analytic within 1e-6, LV imaginary roots to 1e-5, linear transfer invariant drift <1e-8 scaled; reject invalid equilibrium candidate and nonfinite eigenvalue; no stability claim from failed solver.",
+      "state": "PARTIAL",
+      "remaining": "Logistic/LV equilibrium, Jacobian and transfer drift tested; nonfinite eigenvalue adversary needs review."
+    },
+    "B5": {
+      "title": "Population verification and experiment vertical slice",
+      "dependencies": "B2, B3, B4, A5.",
+      "acceptance": "At least 50 property examples per applicable property; EX01–EX04 run from installed entrypoint; compare SDK and CLI on identical grid; numerical reference groups pass without production-derived expected values; failed solver not accepted into results; all B acceptance evidence recorded.",
+      "state": "PARTIAL",
+      "remaining": "Population references and vertical slice pass locally; Hypothesis and installed entrypoint evidence pending."
+    },
+    "C1": {
+      "title": "Reaction topology and stoichiometry",
+      "dependencies": "A3, B1.",
+      "acceptance": "Hand matrix for A+C→B+C matches expected net and incidence; permutation tests over 100 small networks; duplicate/unknown ID and fractional stoichiometry rejected; open-network column sum nonzero not erroneously conserved.",
+      "state": "PARTIAL",
+      "remaining": "Hand incidence and 100 independent permutation cases pass; new native evidence pending."
+    },
+    "C2": {
+      "title": "Deterministic kinetics and mass balance",
+      "dependencies": "C1, B4.",
+      "acceptance": "Transfer analytic trajectory max error ≤1e-6, S·v oracle agrees for 100 random bounded networks, 2A channel consumption factor correct, catalytic rate uses catalyst concentration, Km positive guard, total conserved for transfer and enzyme model within 1e-7 scaled; open model not falsely flagged.",
+      "state": "PARTIAL",
+      "remaining": "100 independent channel-by-channel oracles, catalytic rate and transfer tests pass; enzyme conserved residual review pending."
+    },
+    "C3": {
+      "title": "Integer count stochastic simulation",
+      "dependencies": "C1, A5.",
+      "acceptance": "Exact count conservation over 100 seeded transfer trajectories; zero total propensity unchanged; 2A count factor correct at n=0,1,2,5; mocked deterministic uniforms exercise boundary selection and horizon equality; negative or overflowing counts rejected; no event after final time.",
+      "state": "PARTIAL",
+      "remaining": "100 exact seeded transfers, absorbing states, combinatorial count and event limits tested; deterministic boundary-uniform test needs review."
+    },
+    "C4": {
+      "title": "Replicates, count expectation and ensemble analysis",
+      "dependencies": "C3, B1, A5.",
+      "acceptance": "Fixed predeclared 4000 replicate pure-death fixture at N=20,p=.5, mean within 5 theoretical SE and variance within 20% of exact; same named streams under reordered execution; n=1 SD undefined; one failed replicate reported with correct denominators; quantile band labeled empirical.",
+      "state": "PARTIAL",
+      "remaining": "4000-death reference distribution and failed-case denominator test pass; explicit reordered-stream proof and native repeat pending."
+    },
+    "C5": {
+      "title": "Reaction assurance and reference gallery",
+      "dependencies": "C2, C3, C4, B5.",
+      "acceptance": "EX05–EX10 load, edit, run and export; integer invariants exact, numerical residuals within documented bounds, probability and event-timing tests pass; no unsupported deterministic-to-SSA conversion; test cap exhaustion and corruption; all C gates close before D5/F.",
+      "state": "PARTIAL",
+      "remaining": "All reaction gallery and export paths tested; independent finite Markov enumeration evidence needs review."
+    },
+    "D1": {
+      "title": "Abstract Hill regulation and negative feedback",
+      "dependencies": "B1, B4, A3.",
+      "acceptance": "Activation at K=.5 fraction, at x=0 zero, monotonic property on 100 random cases; very large x/K stays finite; root (sqrt(5)−1)/2 for a=b=K=n=1 within 1e-7 residual; no invalid or organism-specific preset.",
+      "state": "PARTIAL",
+      "remaining": "Hill saturation, monotonicity and golden-ratio root tested; new native property evidence pending."
+    },
+    "D2": {
+      "title": "Synchronous Boolean network",
+      "dependencies": "A2, A4, A5.",
+      "acceptance": "Exhaustive all four states of 2-node clock agree with separately coded map; transient and period correct; permutation of node order preserves named dynamics; cap reached does not assert cycle; reject wrong table length and nonbinary input; synchronous counterexample distinguishes in-place update.",
+      "state": "PARTIAL",
+      "remaining": "Four exact synchronous states/cycle tested; node permutation/cap edge-case audit pending."
+    },
+    "D3": {
+      "title": "Hypothetical SIR and SEIR teaching",
+      "dependencies": "B1, B4, A3.",
+      "acceptance": "Beta=0 analytic decay error ≤1e-6 scaled, total conservation ≤1e-7 scaled, I0=0 invariant, gamma=0 threshold undefined, sigma=0 edge case; invalid N=0 and mixed units rejected; teaching limitation included in all result metadata and exports.",
+      "state": "PARTIAL",
+      "remaining": "Closed aggregate references/zero parameter regimes tested; sigma=0 and mixed-unit edge case review pending; no operational use."
+    },
+    "D4": {
+      "title": "Parameter sweeps and experiment comparisons",
+      "dependencies": "B4, C4, D1, D2, D3.",
+      "acceptance": "3×4 sweep yields exactly 12 unique cases; case order stable; failed case listed not discarded; reference logistic K sweep agrees with closed form; same model revision plus changed tolerance distinct run fingerprint; incompatible units or grids fail comparison rather than silently interpolate.",
+      "state": "PARTIAL",
+      "remaining": "12-case sweep, analytic oracle, failure reporting and incompatible grid tested; native experiment replay pending."
+    },
+    "D5": {
+      "title": "Integrated scientific verification of core families",
+      "dependencies": "B5, C5, D1, D2, D3, D4.",
+      "acceptance": "All 16 example contracts pass on actual model engine; property suites ≥50 cases per applicable invariant, exact Boolean/SSA tests; failure injection yields nonzero CLI and terminal reason; no unqualified clinical/biological claims; D evidence ledger bound to source revision.",
+      "state": "PARTIAL",
+      "remaining": "All 17 example trajectories and independent exports tested; full property/native/terminal-reason coverage pending."
+    },
+    "E1": {
+      "title": "Interactive model editor and gallery",
+      "dependencies": "A5, D5.",
+      "acceptance": "Browser test creates EX05 copy, edits rate and adds valid channel, saves, runs and verifies changed numerical output, reloads same revision; invalid unit and dangling delete show field errors; stale tab conflict preserved; keyboard-accessible controls and no external network requests.",
+      "state": "PARTIAL",
+      "remaining": "New editable channel/Boolean/network layout forms and keyboard controls implemented; expanded actual browser execution and stale-tab journey pending."
+    },
+    "E2": {
+      "title": "Live jobs, trajectory and analysis panels",
+      "dependencies": "E1, D4, A5.",
+      "acceptance": "Browser tests start real jobs and poll states, cancel queued/running job, compare two runs, inspect actual array values, select node and highlight curve; failed job shows reason and is not included in successful compare; no synthetic progress; paginated arrays match SDK.",
+      "state": "PARTIAL",
+      "remaining": "Worker result validation, real plots/rates/selection and plans implemented; real browser cancel/error/pagination evidence pending."
+    },
+    "E3": {
+      "title": "Publication-quality stills and scientific exports",
+      "dependencies": "E2, A5.",
+      "acceptance": "Render every applicable EX family to SVG and PNG, parse SVG for units/title, compare plotted array and axis bounds with result, test 1280×720 and portrait readability, CSV/NPZ roundtrip exact IDs and numeric values; injection label escaped; images nonempty and generated from real runs.",
+      "state": "PARTIAL",
+      "remaining": "All gallery SVG/portrait PNG and independent CSV/NPZ tests pass; vector plates and escaping tested; visual readability review pending."
+    },
+    "E4": {
+      "title": "Animation timeline and MP4",
+      "dependencies": "E3, E2.",
+      "acceptance": "10-second 30fps fixture yields 300 numbered frames and verified 300-frame MP4 when qualified; duration within one frame; SSA count is never fractional; visual time mapping inspected first/middle/last; missing FFmpeg clear unsupported error and retained frames; cancellation leaves no COMPLETE film.",
+      "state": "PARTIAL",
+      "remaining": "Real 300-frame/10s CPU media test measured; exact state hold and keyframes verified; native media and film cancellation audit pending."
+    },
+    "E5": {
+      "title": "Complete UX walkthrough and visual evidence",
+      "dependencies": "E1, E2, E3, E4, D5.",
+      "acceptance": "Browser tests across core gallery including reaction edit, stochastic ensemble, Boolean attractor, compartment warning, sweep and export; screenshot capture 1280×720 plus narrow viewport; all plots nonoverlapping labels at target viewport; offline request audit; evidence manifest ties screenshots to model/run hashes.",
+      "state": "UNVERIFIED",
+      "remaining": "Six browser journeys and screenshot/hash capture implemented; runner execution and human-readable visual review pending."
+    },
+    "F1": {
+      "title": "Native installation and packaging",
+      "dependencies": "A1, E5.",
+      "acceptance": "Clean Windows and Ubuntu 3.11/3.12 matrix installs wheel and executes documented natural commands from arbitrary cwd; rerun installer preserves projects; network-denied installed core works; offline wheelhouse test per platform; missing optional FFmpeg doesn't block core.",
+      "state": "PARTIAL",
+      "remaining": "Fixed shared encoded-license failure; application included in hash lock, offline installer and installed verification implemented. Native matrix pending."
+    },
+    "F2": {
+      "title": "SDK, neutral exchange and evidence packet",
+      "dependencies": "A4, A5, E3, F1.",
+      "acceptance": "Roundtrip three neutral packets through independent reader, reject tampered hash and path traversal, installed CLI/SDK/API same numerical array and metadata for EX05; consume exported data with standalone Python fixture; documented version boundaries and native compatibility UNVERIFIED where inaccessible.",
+      "state": "PARTIAL",
+      "remaining": "All gallery packets independently read with CSV/NPZ, traversal rejected; native installed API parity and external consumers remain unverified."
+    },
+    "F3": {
+      "title": "Cross-platform scientific and adversarial CI",
+      "dependencies": "D5, E5, F1, F2.",
+      "acceptance": "All required jobs genuinely green on same revision; report skipped optional tests separately; 20 named adversarial cases and relevant core property suites pass; coverage of all R01–R12 applicable core surfaces; failure record and rerun after fix; no CI claim before observed logs.",
+      "state": "PARTIAL",
+      "remaining": "Previous matrix failed at wheel inventory; current local 227+ scientific tests passed. Observe new matrix; no skipped optional Hypothesis accepted as qualification."
+    },
+    "F4": {
+      "title": "Performance, provenance and license qualification",
+      "dependencies": "F1, F2, F3.",
+      "acceptance": "Run five warm trials per workload and one cold, disclose median/range/p95 method and peak RSS; no fabricated numbers or unmeasured speed claims; compare equivalent semantics; report targets missed with explicit disposition; all installed deps reviewed and bundled assets licensed.",
+      "state": "PARTIAL",
+      "remaining": "P01/P02/P03/P04/P06 five measured warm trials and cold import recorded; P05/P07 repeated runner measurements and transitive review pending."
+    },
+    "F5": {
+      "title": "Initial release closure and handoff",
+      "dependencies": "B5, C5, D5, E5, F1, F2, F3, F4.",
+      "acceptance": "All 30 A–F IDs reachable from F5 and verified or explicit user-accepted deviation; core scientific gates cannot be waived for schedule; native matrix and clean install evidence current; release status qualified only with all hard gates; otherwise partial with exact blockers.",
+      "state": "UNVERIFIED",
+      "remaining": "Blocked until all dependent acceptance gates are verified. No release, tag, or merge; license proposal approval pending."
+    }
+  }
+}
