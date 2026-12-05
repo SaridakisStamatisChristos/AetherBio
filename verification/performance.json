@@ -1,0 +1,375 @@
+{
+  "source_revision": "27f42b68859639536852a613ea41bb1d0007f93a",
+  "run_id": 47582515600,
+  "artifact_id": 15959720574,
+  "artifact_sha256": "20a880a254612eadde25e5f9d759fdc7c95e7302599e8c7708d40194acd1aea2",
+  "raw_performance_sha256": "3145774b6e6d2b3c7ed6cf6c4d157abcf5ee9c1370ad935effa054571ab47415",
+  "raw_browser_sha256": "0f3b51fd16d3dabdeb75e0c090c0eacff989a038d695613830aebdf876db5343",
+  "raw_artifact_url": "https://github.com/SaridakisStamatisChristos/AetherBio/actions/runs/47582515600/artifacts/15959720574",
+  "host": {
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+    "logical_cpus": 4,
+    "physical_cpus": 2,
+    "ram_bytes": 16759431168,
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "blas_threads": 1,
+    "cold_import_seconds": 0.4819913450000115,
+    "cold_process_seconds": 0.5718286750000061
+  },
+  "method": "Five warm trials and one cold subprocess per numeric/render workload; one warmup, median/range and linear p95; sampled process tree RSS at 5ms, may miss brief spikes. Correctness assertions precede timing claims. Raw BLAS metadata, phase timings and correctness values for every trial are retained in the checked CI artifact.",
+  "warm_columns": [
+    "seconds",
+    "peak_sampled_rss_bytes",
+    "incremental_rss_bytes"
+  ],
+  "workloads": [
+    {
+      "id": "P01",
+      "median": 0.017663546000022734,
+      "range": [
+        0.017311027000005197,
+        0.01838546600001223
+      ],
+      "p95": 0.01828552720000971,
+      "budget_seconds": 0.25,
+      "budget_incremental_rss_mb": 64,
+      "cold": {
+        "seconds": 0.0177805049999904,
+        "peak": 114851840,
+        "increment": 225280,
+        "error": 1.2918732750222262e-10,
+        "samples": 1001,
+        "states": 2,
+        "output_bytes": 24024
+      },
+      "warm": [
+        [
+          0.01838546600001223,
+          114905088,
+          4096
+        ],
+        [
+          0.017663546000022734,
+          114905088,
+          4096
+        ],
+        [
+          0.017885771999999633,
+          114905088,
+          4096
+        ],
+        [
+          0.01761134899999206,
+          114905088,
+          4096
+        ],
+        [
+          0.017311027000005197,
+          114905088,
+          4096
+        ]
+      ],
+      "budget_met": true
+    },
+    {
+      "id": "P02",
+      "median": 0.03714200699999992,
+      "range": [
+        0.03704987400001869,
+        0.03786543900000083
+      ],
+      "p95": 0.037737114999998767,
+      "budget_seconds": 3,
+      "budget_incremental_rss_mb": 256,
+      "cold": {
+        "seconds": 0.03867310999999063,
+        "peak": 117055488,
+        "increment": 2465792,
+        "error": 2.4708701751308126e-10,
+        "samples": 1001,
+        "states": 100,
+        "output_bytes": 808808
+      },
+      "warm": [
+        [
+          0.03710025799998107,
+          116424704,
+          32768
+        ],
+        [
+          0.03704987400001869,
+          116269056,
+          40960
+        ],
+        [
+          0.0372238189999905,
+          116301824,
+          36864
+        ],
+        [
+          0.03714200699999992,
+          116482048,
+          184320
+        ],
+        [
+          0.03786543900000083,
+          116502528,
+          20480
+        ]
+      ],
+      "budget_met": true
+    },
+    {
+      "id": "P03",
+      "median": 1.5649775649999924,
+      "range": [
+        1.5444344420000107,
+        1.7418022279999832
+      ],
+      "p95": 1.7084243751999906,
+      "budget_seconds": 8,
+      "budget_incremental_rss_mb": 256,
+      "cold": {
+        "seconds": 1.6060345559999973,
+        "peak": 115113984,
+        "increment": 491520,
+        "replicates": 1000,
+        "seed": 42,
+        "samples_per_run": 101,
+        "sample_mean_final": 2.746,
+        "expected_mean_final": 2.706705664732254,
+        "output_bytes": 1616000
+      },
+      "warm": [
+        [
+          1.7418022279999832,
+          116748288,
+          4096
+        ],
+        [
+          1.546801682999984,
+          116748288,
+          4096
+        ],
+        [
+          1.5649775649999924,
+          116748288,
+          4096
+        ],
+        [
+          1.5444344420000107,
+          116748288,
+          4096
+        ],
+        [
+          1.5749129640000206,
+          116748288,
+          4096
+        ]
+      ],
+      "budget_met": true
+    },
+    {
+      "id": "P04",
+      "median": 0.10011498299999744,
+      "range": [
+        0.0985392369999829,
+        0.12767539799997962
+      ],
+      "p95": 0.12343483259998606,
+      "budget_seconds": 4,
+      "budget_incremental_rss_mb": null,
+      "cold": {
+        "seconds": 0.09878199100000984,
+        "peak": 114712576,
+        "increment": 262144,
+        "cases": 20,
+        "samples_per_case": 1001,
+        "error": 1.7605958824162826e-7,
+        "output_bytes": 320320
+      },
+      "warm": [
+        [
+          0.10011498299999744,
+          116768768,
+          4096
+        ],
+        [
+          0.10647257100001184,
+          116768768,
+          4096
+        ],
+        [
+          0.0997133220000137,
+          116768768,
+          4096
+        ],
+        [
+          0.12767539799997962,
+          116768768,
+          4096
+        ],
+        [
+          0.0985392369999829,
+          116768768,
+          4096
+        ]
+      ],
+      "budget_met": true
+    },
+    {
+      "id": "P06",
+      "median": 0.39956296899998733,
+      "range": [
+        0.3904249310000125,
+        0.4085195660000238
+      ],
+      "p95": 0.40760057560001994,
+      "budget_seconds": 2,
+      "budget_incremental_rss_mb": null,
+      "cold": {
+        "seconds": 0.7098467130000188,
+        "peak": 158875648,
+        "increment": 44347392,
+        "pixels": [
+          1920,
+          1080
+        ],
+        "panels": 2,
+        "output_bytes": 229134
+      },
+      "warm": [
+        [
+          0.3904249310000125,
+          175063040,
+          15642624
+        ],
+        [
+          0.39467256399998973,
+          190664704,
+          15605760
+        ],
+        [
+          0.4085195660000238,
+          206237696,
+          15577088
+        ],
+        [
+          0.39956296899998733,
+          221810688,
+          15577088
+        ],
+        [
+          0.40392461400000457,
+          237387776,
+          15581184
+        ]
+      ],
+      "budget_met": true
+    },
+    {
+      "id": "P07",
+      "median": 29.280653510000036,
+      "range": [
+        29.111420140999996,
+        29.38738045399998
+      ],
+      "p95": 29.370061226599983,
+      "budget_seconds": 180,
+      "budget_incremental_rss_mb": null,
+      "cold": {
+        "seconds": 29.624248732000012,
+        "peak": 514101248,
+        "increment": 399527936,
+        "frames": 300,
+        "pixels": [
+          1280,
+          720
+        ],
+        "output_bytes": 130801
+      },
+      "warm": [
+        [
+          29.111420140999996,
+          612696064,
+          370393088
+        ],
+        [
+          29.300784316999994,
+          542412800,
+          295481344
+        ],
+        [
+          29.154826654000033,
+          542662656,
+          365928448
+        ],
+        [
+          29.38738045399998,
+          542285824,
+          365539328
+        ],
+        [
+          29.280653510000036,
+          542457856,
+          365694976
+        ]
+      ],
+      "budget_met": true
+    }
+  ],
+  "P05": {
+    "browser": "158.0.8127.0",
+    "states": 256,
+    "channels": 512,
+    "cold_ms": 50,
+    "warmup_ms": 43.89999999999418,
+    "observations_ms": [
+      33.29999999998836,
+      33.40000000002328,
+      33.29999999998836,
+      33.29999999998836,
+      33.40000000002328,
+      33.19999999998254,
+      33.39999999999418,
+      33.30000000001746,
+      33.39999999999418,
+      33.29999999998836,
+      33.40000000002328,
+      33.19999999998254,
+      33.29999999998836,
+      33.30000000001746,
+      33.39999999999418,
+      33.29999999998836,
+      33.30000000001746,
+      33.29999999998836,
+      33.30000000001746,
+      33.39999999999418,
+      33.20000000001164,
+      33.30000000001746,
+      33.29999999998836,
+      33.30000000001746,
+      33.39999999999418,
+      33.29999999998836,
+      33.30000000001746,
+      33.39999999999418,
+      33.30000000001746,
+      33.39999999999418
+    ],
+    "median_ms": 33.30000000001746,
+    "range_ms": [
+      33.19999999998254,
+      33.40000000002328
+    ],
+    "p95_ms": 33.40000000002328,
+    "budget_ms": 150,
+    "baseline_rss_bytes": 1741692928,
+    "peak_sampled_process_tree_rss_bytes": 1746755584,
+    "method": "production keyboard selection handler plus two requestAnimationFrame callbacks; 30 warm observations; test+server+browser process tree RSS sampled at 5ms",
+    "budget_met": true
+  },
+  "all_budgets_met": true
+}
