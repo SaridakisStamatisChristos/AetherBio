@@ -26,7 +26,7 @@ def test_real_editor_roundtrip(tmp_path):
             page.set_viewport_size({'width':1280,'height':720})
             manifest=[]
             def capture(name):
-                file=path/(name+'.png');page.screenshot(path=str(file),full_page=True)
+                file=path/(name+'.png');panel=page.locator('#ensemble' if name=='stochastic-ensemble' else '#plot');panel.screenshot(path=str(file))
                 data=page.evaluate("()=>({project:project.project_id,revision,run_id:run?.id||null,model_hash:run?.meta?.model_hash||null,model:project.model})")
                 manifest.append({'file':file.name,'sha256':hashlib.sha256(file.read_bytes()).hexdigest(),**data})
             page.locator('#network [data-state]').first.press('Enter');assert page.locator('#network [data-state]').first.get_attribute('aria-pressed')=='true'
@@ -58,8 +58,8 @@ def test_real_editor_roundtrip(tmp_path):
             old_run=page.evaluate('()=>run.id');page.get_by_label('event_cap',exact=True).fill('1');page.get_by_label('event_cap',exact=True).press('Tab');page.locator('#run').click();page.wait_for_function("()=>document.querySelector('#status').textContent.includes('event budget exhausted') && !document.querySelector('#run').disabled",timeout=30000);assert page.evaluate('()=>run.id')==old_run
             page.get_by_label('event_cap',exact=True).fill('1000000');page.get_by_label('event_cap',exact=True).press('Tab');page.locator('#plan').fill(json.dumps({'kind':'replicates','replicates':200,'seed':42}));page.locator('#runplan').click();page.locator('#cancel').wait_for();page.wait_for_function("()=>!document.querySelector('#cancel').disabled",timeout=30000);jid=page.evaluate('()=>job.id');page.locator('#cancel').click();page.wait_for_function("()=>document.querySelector('#status').textContent.includes('cancelled') && !document.querySelector('#run').disabled",timeout=30000);terminal=page.request.get(url+'/api/v1/jobs/'+jid).json();assert terminal['status']=='cancelled' and not terminal['plan_available'] and page.evaluate('()=>run.id')==old_run
 
-            choose('boolean clock');run_model();assert 'period' in page.locator('#diagnostics').text_content();capture('boolean-clock')
-            choose('closed compartments');run_model();assert 'not empirical biological observations' in page.locator('.scope').text_content();capture('compartment-teaching')
+            choose('boolean clock');assert page.locator('#ensemble polygon').count()==0 and page.locator('#cases button').count()==0;run_model();assert 'period' in page.locator('#diagnostics').text_content();capture('boolean-clock')
+            choose('closed compartments');assert page.locator('#plot polyline').count()==0;run_model();assert 'not empirical biological observations' in page.locator('.scope').text_content();capture('compartment-teaching')
             choose('logistic growth');run_model();plan_run({'kind':'sweep','axes':{'parameter:K':[5,10,20],'initial:N':[1,2,3,4]}});assert page.locator('#cases button').count()==12;capture('logistic-sweep')
             page.get_by_role('button',name='Evidence ZIP').click();link=page.get_by_role('link',name='Download NEUTRAL');link.wait_for(timeout=30000);response=page.request.get(url+link.get_attribute('href'));assert response.ok and response.body()[:2]==b'PK';capture('neutral-export')
             if os.environ.get('AETHERBIO_REQUIRE_VIDEO')=='1':

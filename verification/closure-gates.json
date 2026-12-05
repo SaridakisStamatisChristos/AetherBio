@@ -116,7 +116,7 @@
       "dependencies": "C2, C3, C4, B5.",
       "acceptance": "EX05\u2013EX10 load, edit, run and export; integer invariants exact, numerical residuals within documented bounds, probability and event-timing tests pass; no unsupported deterministic-to-SSA conversion; test cap exhaustion and corruption; all C gates close before D5/F.",
       "state": "PARTIAL",
-      "remaining": "All reaction gallery and export paths tested; independent finite Markov enumeration evidence needs review."
+      "remaining": "All six edited reaction examples rerun and neutral roundtrip independently verified; integrated native rerun pending."
     },
     "D1": {
       "title": "Abstract Hill regulation and negative feedback",
@@ -158,21 +158,21 @@
       "dependencies": "A5, D5.",
       "acceptance": "Browser test creates EX05 copy, edits rate and adds valid channel, saves, runs and verifies changed numerical output, reloads same revision; invalid unit and dangling delete show field errors; stale tab conflict preserved; keyboard-accessible controls and no external network requests.",
       "state": "PARTIAL",
-      "remaining": "New editable channel/Boolean/network layout forms and keyboard controls implemented; expanded actual browser execution and stale-tab journey pending."
+      "remaining": "Real browser passed on 7bb495a; final revision requalification after visual review."
     },
     "E2": {
       "title": "Live jobs, trajectory and analysis panels",
       "dependencies": "E1, D4, A5.",
       "acceptance": "Browser tests start real jobs and poll states, cancel queued/running job, compare two runs, inspect actual array values, select node and highlight curve; failed job shows reason and is not included in successful compare; no synthetic progress; paginated arrays match SDK.",
       "state": "PARTIAL",
-      "remaining": "Worker result validation, real plots/rates/selection and plans implemented; real browser cancel/error/pagination evidence pending."
+      "remaining": "Actual cancellation, failed job, array pagination and comparison browser journeys passed on 7bb495a; final requalification after cross-project presentation clearing."
     },
     "E3": {
       "title": "Publication-quality stills and scientific exports",
       "dependencies": "E2, A5.",
       "acceptance": "Render every applicable EX family to SVG and PNG, parse SVG for units/title, compare plotted array and axis bounds with result, test 1280\u00d7720 and portrait readability, CSV/NPZ roundtrip exact IDs and numeric values; injection label escaped; images nonempty and generated from real runs.",
       "state": "PARTIAL",
-      "remaining": "All gallery SVG/portrait PNG and independent CSV/NPZ tests pass; vector plates and escaping tested; visual readability review pending."
+      "remaining": "Exact plotted data, fixed axes and tick-label geometry pass for all 17 families at both landscape and portrait sizes; actual screenshot review performed on preceding revision; final requalification pending."
     },
     "E4": {
       "title": "Animation timeline and MP4",
@@ -186,7 +186,7 @@
       "dependencies": "E1, E2, E3, E4, D5.",
       "acceptance": "Browser tests across core gallery including reaction edit, stochastic ensemble, Boolean attractor, compartment warning, sweep and export; screenshot capture 1280\u00d7720 plus narrow viewport; all plots nonoverlapping labels at target viewport; offline request audit; evidence manifest ties screenshots to model/run hashes.",
       "state": "UNVERIFIED",
-      "remaining": "Six browser journeys and screenshot/hash capture implemented; runner execution and human-readable visual review pending."
+      "remaining": "Real journeys and contact sheet inspected; stale ensemble on family switch removed; readable plot-region capture and regression pending final CI."
     },
     "F1": {
       "title": "Native installation and packaging",
@@ -214,7 +214,7 @@
       "dependencies": "F1, F2, F3.",
       "acceptance": "Run five warm trials per workload and one cold, disclose median/range/p95 method and peak RSS; no fabricated numbers or unmeasured speed claims; compare equivalent semantics; report targets missed with explicit disposition; all installed deps reviewed and bundled assets licensed.",
       "state": "PARTIAL",
-      "remaining": "P01/P02/P03/P04/P06 five measured warm trials and cold import recorded; P05/P07 repeated runner measurements and transitive review pending."
+      "remaining": "P05 33.5ms p95 on 7bb495a; P01/P02/P03/P04/P06 local five warm trials passed; cold per workload and phase timings added, P01 smoke passed; final runner P07 and native inventory review pending."
     },
     "F5": {
       "title": "Initial release closure and handoff",
@@ -225,9 +225,9 @@
     }
   },
   "followup": {
-    "scoped_run": 47577667886,
-    "core_passed": 234,
-    "browser_repair": "Invalidate old validation state on edits, mark loading/validating before fetch, reject changed payloads, wait for real new graph; actual cancellation, failed job and paginated array tests plus real contact sheet added. Reverification pending.",
-    "local_regression": "234 passed, 1 skipped, 3 deselected; installed CLI/SDK/API exact parity on 101 rows and 6 pages; 17 offline examples (Python 3.13 with shared dependencies)."
+    "scoped_run": 47578241989,
+    "core": "Ruff passed; mypy variable narrowing repaired; reverify",
+    "browser": "passed real E1/E2/E5 journeys, P05 33.5ms; artifact 15956898257 reviewed. Cross-project stale ensemble removed and regression added; screenshot contact sheet now captures actual charts.",
+    "local_regression": "274 passed, 1 skipped, 3 deselected; installed CLI/SDK/API exact parity on 101 rows and 6 pages; 17 offline examples (Python 3.13 with shared dependencies)."
   }
 }

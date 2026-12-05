@@ -189,3 +189,32 @@ def test_cancelled_animation_never_published(tmp_path):
         assert not (jobs.films/job['id']).exists()
         assert not (jobs.stage/job['id']).exists()
     finally:jobs.close()
+
+
+@pytest.mark.parametrize('name', ['reversible-transfer','enzyme-saturation','catalyst-incidence','open-network','stochastic-decay','stochastic-transfer'])
+def test_edited_reaction_gallery_roundtrip(name,tmp_path):
+    p=example(name)
+    def edit(d):
+        rate=d['model']['reactions'][0]['rate'];rate['vmax' if 'vmax' in rate else 'k']*=1.5
+    q=edited(p,edit);assert scientific(q)[0]!=scientific(p)[0]
+    r=simulate(q);assert r.status=='succeeded'
+    packet=exchange(r,'neutral',tmp_path/'packet');out=open_exchange(packet)
+    np.testing.assert_array_equal(out.states,r.states);assert out.events==r.events
+
+
+@pytest.mark.parametrize('name',examples())
+@pytest.mark.parametrize('size',[(12.8,7.2),(7.2,12.8)])
+def test_plot_data_axis_and_label_geometry(name,size):
+    from aetherbio.render import _figure
+    r=simulate(example(name));fig=_figure(r,size=size,axis_limits={'x':[float(r.time[0]),float(r.time[-1])]});ax=fig.axes[0]
+    t,y,_=recorded_states(r) if r.project.experiment.method=='SSA' else (r.time,r.states,None)
+    for j,line in enumerate(ax.lines):
+        np.testing.assert_array_equal(line.get_xdata(),t);np.testing.assert_array_equal(line.get_ydata(),y[:,j])
+    np.testing.assert_allclose(ax.get_xlim(),[r.time[0],r.time[-1]],rtol=0,atol=1e-12)
+    fig.canvas.draw();renderer=fig.canvas.get_renderer()
+    for labels in (ax.get_xticklabels(),ax.get_yticklabels()):
+        boxes=[label.get_window_extent(renderer) for label in labels if label.get_visible() and label.get_text()]
+        # Locator may provide off-axis labels that are not drawn; ignore those.
+        inside=[b for b in boxes if b.x0>=0 and b.y0>=0 and b.x1<=fig.bbox.width and b.y1<=fig.bbox.height]
+        assert all(not a.overlaps(b) for i,a in enumerate(inside) for b in inside[i+1:]),name
+    fig.clear()

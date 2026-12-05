@@ -19,9 +19,9 @@ def unit(name:str)->Unit:
     if '*' in name:
         a,b=name.split('*',1);x,y=unit(a),unit(b);return Unit(cast(Dimensions,tuple(i+j for i,j in zip(x.dimensions,y.dimensions))),x.scale*y.scale)
     if name.endswith('^-1'):
-        x=BASE['abstract_time'] if name=='dimensionless^-1' else BASE.get(name[:-3])
-        if x is None:raise ValueError('unknown inverse unit: '+name)
-        return Unit(cast(Dimensions,tuple(-i for i in x.dimensions)),1/x.scale)
+        inverse=BASE['abstract_time'] if name=='dimensionless^-1' else BASE.get(name[:-3])
+        if inverse is None:raise ValueError('unknown inverse unit: '+name)
+        return Unit(cast(Dimensions,tuple(-i for i in inverse.dimensions)),1/inverse.scale)
     raise ValueError('unsupported unit: '+name)
 def convert(value:float,source:str,target:str)->float:
     """Convert dimension-compatible scalar values, refusing silent loss of range."""
