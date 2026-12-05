@@ -10,7 +10,7 @@ from pydantic import ValidationError
 from ..cli import examples,example,doctor
 from ..schema import Project
 from ..core import compile_model
-from ..storage import save_revision,open_revision,open_result,child,read_json,digest,RevisionConflict,ArtifactCorrupt
+from ..storage import save_revision,open_revision,open_result,child,read_json,digest,RevisionConflict,ArtifactCorrupt,scientific
 from ..analysis import analyze
 from ..render import render
 from .jobs import Jobs
@@ -52,8 +52,12 @@ def create_app(workspace:Path,port=8772):
     def live():return {'status':'live'}
     @app.get('/health/ready')
     def ready():return {'status':'ready','core':doctor()['core']}
+    def run_path(id):
+        if '--' in id:
+            plan,case=id.split('--',1);return child(child(jobs.plans,plan),case)
+        return child(jobs.runs,id)
     @app.get('/api/v1/capabilities')
-    def capabilities():return {**doctor(),'session_token':token,'plots':['trajectory','phase','stoichiometry','rates','conservation']}
+    def capabilities():return {**doctor(),'session_token':token,'plots':['trajectory','phase','stoichiometry','rates','conservation','analytic','boolean','fractions']}
     @app.get('/api/v1/examples')
     def gallery():return examples()
     @app.get('/api/v1/examples/{name}')
@@ -78,29 +82,66 @@ def create_app(workspace:Path,port=8772):
         p=Project.model_validate(body);c=compile_model(p.model);return {**validate(p),'reaction_ids':c.reaction_ids,'reactants':None if c.reactants is None else c.reactants.tolist(),'products':None if c.products is None else c.products.tolist(),'stoichiometry':None if c.stoichiometry is None else c.stoichiometry.tolist()}
     @app.post('/api/v1/jobs')
     def run(body:dict):
-        if set(body)!={'project_id','revision'}:raise ValueError('saved revision required')
+        if set(body)-{'project_id','revision','plan'} or not {'project_id','revision'}<=set(body):raise ValueError('saved revision required')
         p=open_revision(projects,body['project_id'],body['revision'])
-        try:return jobs.submit(p,body['revision'])
+        try:return jobs.submit(p,body['revision'],'plan' if 'plan' in body else 'trajectory',body.get('plan'))
         except OverflowError as e:raise HTTPException(429,str(e))
     @app.get('/api/v1/jobs/{id}')
     def job(id:str):return jobs.info(id)
+    @app.get('/api/v1/jobs/{id}/events')
+    def job_events(id:str,after:int=-1):
+        # Event cursor refers only to the current durable state; no fabricated percentage.
+        j=jobs.info(id);index={'queued':0,'running':1,'succeeded':2,'failed':2,'cancelled':2}[j['status']]
+        return {'events':[{'index':index,'status':j['status'],'reason':j['reason']}] if index>after else [],'next':index}
+    @app.get('/api/v1/plans/{id}')
+    def plan_info(id:str):return read_json(child(jobs.plans,id)/'plan.json')
+    @app.get('/api/v1/plans/{id}/cases')
+    def plan_cases(id:str):
+        path=child(jobs.plans,id);summary=read_json(path/'plan.json');return [{'case_id':k,'status':v,'run_id':id+'--'+k} for k,v in summary['case_status'].items()]
+    @app.get('/api/v1/runs')
+    def list_runs():
+        return [{'id':p.name,'title':open_result(p).project.title} for p in sorted(jobs.runs.iterdir())[:100] if p.is_dir() and not p.is_symlink()]
+    @app.post('/api/v1/imports')
+    def import_project(body:dict):
+        # JSON only; external model formats remain G–L.
+        p=Project.model_validate(body);return {'revision':save_revision(projects,p,None),'project_id':p.project_id}
+    @app.post('/api/v1/animations')
+    def animation(body:dict):
+        if set(body)!={'run_id','timeline'}:raise ValueError('run and timeline required')
+        source=run_path(body['run_id']);r=open_result(source)
+        from ..render import timeline
+        spec=body['timeline']
+        if not isinstance(spec,dict) or set(spec)-{'fps','duration','resolution','mapping'}:raise ValueError('invalid timeline settings')
+        timeline(r,spec.get('fps',30),spec.get('duration',10),spec.get('mapping','nearest'))
+        try:return jobs.submit(r.project,digest(r.project.model_dump(by_alias=True)),'animation',{'source':str(source),'timeline':spec})
+        except OverflowError as e:raise HTTPException(429,str(e))
+    @app.get('/api/v1/films/{id}')
+    def film(id:str):
+        path=child(jobs.films,id)/'result.mp4'
+        if not path.is_file() or path.is_symlink():raise HTTPException(404)
+        return FileResponse(path,filename='aetherbio.mp4',media_type='video/mp4')
     @app.post('/api/v1/jobs/{id}/cancel')
     def cancel(id:str):return jobs.cancel(id)
     @app.get('/api/v1/runs/{id}')
     def info(id:str):
-        r=open_result(child(jobs.runs,id));return {'ids':r.ids,'units':r.units,'status':r.status,'diagnostics':r.diagnostics,'revision':digest(r.project.model_dump(by_alias=True)),'rows':len(r.time),'model':r.project.model.family,'title':r.project.title}
+        r=open_result(run_path(id));return {'ids':r.ids,'units':r.units,'status':r.status,'diagnostics':r.diagnostics,'revision':digest(r.project.model_dump(by_alias=True)),'rows':len(r.time),'model':r.project.model.family,'mode':getattr(r.project.model,'mode',None),'title':r.project.title,'model_hash':scientific(r.project)[0]}
     @app.get('/api/v1/runs/{id}/arrays')
     def arrays(id:str,start:int=0,limit:int=1000,field:str='states'):
         if not 0<=start<=100000 or not 1<=limit<=1000 or field not in ('states','rates'):raise ValueError('invalid page')
-        r=open_result(child(jobs.runs,id));a=r.states if field=='states' else r.rates
+        r=open_result(run_path(id));a=r.states if field=='states' else r.rates
         if a is None:raise ValueError('array unavailable')
-        return {'time':r.time[start:start+limit].tolist(),'values':a[start:start+limit].tolist(),'ids':r.ids if field=='states' else compile_model(r.project.model).reaction_ids,'units':r.units if field=='states' else ['mol/L/s']*a.shape[1],'total':len(r.time)}
+        return {'time':r.time[start:start+limit].tolist(),'values':a[start:start+limit].tolist(),'ids':r.ids if field=='states' else compile_model(r.project.model).reaction_ids,'units':r.units if field=='states' else ['mol/L/s']*a.shape[1],'total':len(r.time),'exact_values':[[str(int(v)) for v in row] for row in a[start:start+limit]] if a.dtype.kind in 'iu' else None}
     @app.get('/api/v1/runs/{id}/analysis/{kind}')
-    def analysis(id:str,kind:str):return analyze(open_result(child(jobs.runs,id)),kind)
+    def analysis(id:str,kind:str):return analyze(open_result(run_path(id)),kind)
+    @app.post('/api/v1/plan-exports')
+    def plan_export(body:dict):
+        if set(body)!={'plan_id','format'} or body['format'] not in ('svg','png'):raise ValueError('invalid ensemble export')
+        from ..render import render_ensemble
+        summary=read_json(child(jobs.plans,body['plan_id'])/'plan.json');name=uuid.uuid4().hex+'.'+body['format'];render_ensemble(summary,exports/name);return {'url':'/api/v1/download/'+name}
     @app.post('/api/v1/exports')
     def export(body:dict):
         if set(body)!={'run_id','kind','format'} or body['format'] not in ('svg','png','csv'):raise ValueError('invalid export')
-        r=open_result(child(jobs.runs,body['run_id']));name=uuid.uuid4().hex+'.'+body['format'];dst=exports/name
+        r=open_result(run_path(body['run_id']));name=uuid.uuid4().hex+'.'+body['format'];dst=exports/name
         if body['format']=='csv':
             from ..storage import exchange
             exchange(r,'csv',dst)

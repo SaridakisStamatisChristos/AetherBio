@@ -9,6 +9,8 @@ import scipy
 from scipy.special import expit
 from scipy.linalg import null_space
 from .schema import Project, Population, Network, Boolean, Saturation, TIME
+from .errors import ResourceLimit
+from .units import convert
 
 SCOPE='Synthetic mathematical model prediction; not an empirical biological observation or clinical forecast.'
 
@@ -46,8 +48,8 @@ class RunResult:
             if a is not None: a.setflags(write=False)
 
 def hill(x:float,K:float,n:float)->float:
+    if not all(math.isfinite(v) for v in (x,K,n)) or x<0 or K<=0 or n<1:raise ValueError('Hill domain violation')
     if x==0: return 0.
-    if x<0: raise ValueError('Hill input negative')
     return float(expit(n*(math.log(x)-math.log(K))))
 
 def compile_model(m:Population|Network|Boolean)->CompiledModel:
@@ -65,19 +67,19 @@ def compile_model(m:Population|Network|Boolean)->CompiledModel:
         for j,r in enumerate(reactions):
             for k,v in r.reactants.items(): A[index[k],j]=v
             for k,v in r.products.items(): B[index[k],j]=v
-        S=B-A; count=m.mode=='count'
+        S=B-A; count=m.mode=='count'; incidence=[tuple((int(i),int(A[i,j])) for i in np.flatnonzero(A[:,j])) for j in range(len(reactions))]
         def rates(y):
             out=[]
             for j,r in enumerate(reactions):
                 law=r.rate
                 if isinstance(law,Saturation):
-                    c=float(y[np.flatnonzero(A[:,j])[0]])
+                    c=float(y[incidence[j][0][0]])
                     # No state clipping: solver may approach zero from below internally.
-                    v=law.vmax*c/(law.km+c)/scale
+                    v=(law.vmax/scale)*(c/(law.km+c))
                 else:
-                    v=law.k/scale
-                    for i in np.flatnonzero(A[:,j]):
-                        a=int(A[i,j]); x=y[i]
+                    v=convert(law.k,m.time_unit+'^-1','s^-1')
+                    for i,a in incidence[j]:
+                        x=y[i]
                         v*=math.comb(int(x),a) if count else float(x)**a
                 out.append(v)
             result=np.array(out,dtype=float)
@@ -86,7 +88,7 @@ def compile_model(m:Population|Network|Boolean)->CompiledModel:
         def rhs(t,y): return S@rates(y)
         return CompiledModel(ids,tuple(s.unit for s in species),np.array([s.initial for s in species],dtype=np.int64 if count else float),None if count else rhs,tuple(r.id for r in reactions),A,B,rates,count)
     ids=tuple({'exponential':['N'],'logistic':['N'],'lotka_volterra':['x','y'],'logistic_prey':['x','y'],'competition':['x','y'],'hill_feedback':['x'],'sir_teaching':['S','I','R'],'seir_teaching':['S','E','I','R']}[m.family])
-    d={s.id:s for s in m.states}; p={p.id:p.value if p.id in ('K','Kx','Ky','n','axy','ayx') else p.value/scale for p in m.parameters}
+    d={s.id:s for s in m.states}; p={p.id:p.value if p.id in ('K','Kx','Ky','n','axy','ayx') or m.time_unit=='dimensionless' else convert(p.value,m.time_unit+'^-1','s^-1') for p in m.parameters}
     y0=np.array([d[k].initial for k in ids],dtype=float); f=m.family
     def rhs(t,y):
         x=y[0]
@@ -139,7 +141,7 @@ def simulate(project:Project,config=None,cancellation=None)->RunResult:
         raw=p.model_dump(by_alias=True); raw['experiment']=config.model_dump() if hasattr(config,'model_dump') else config
         p=Project.model_validate(raw); m=p.model; e=p.experiment
     c=compile_model(m); t=time_grid(p)
-    if len(t)*len(c.ids)>5_000_000: raise ValueError('state output budget exceeded')
+    if len(t)*(len(c.ids)+len(c.reaction_ids))>5_000_000: raise ResourceLimit('state and rate output budget exceeded')
     diag={'scope':SCOPE,'assumptions':p.provenance.assumptions,'method':e.method,'time_unit':'dimensionless' if m.time_unit=='dimensionless' else 's','requested_end':float(t[-1]),'numpy':np.__version__,'scipy':scipy.__version__,'unit_registry':'v1'}
     def cancelled(): return cancellation is not None and cancellation()
     def finish(tt,yy,status='succeeded',events=()):
@@ -205,7 +207,7 @@ def simulate(project:Project,config=None,cancellation=None)->RunResult:
             except (ArithmeticError,ValueError) as ex:
                 diag['reason']=str(ex); return finish(t[:len(rows)],rows,'failed',events)
         return finish(t,rows,events=events)
-    atol=e.atol_scale*e.reference_scale; diag.update(rtol=e.rtol,atol=atol)
+    atol=np.array([e.atol_scale*(e.component_scales[k] if e.component_scales is not None else e.reference_scale) for k in c.ids]); diag.update(rtol=e.rtol,atol=atol.tolist())
     if len(t)==1: return finish(t,[c.initial])
     nfev=0
     def checked_rhs(ti,y):
@@ -220,7 +222,7 @@ def simulate(project:Project,config=None,cancellation=None)->RunResult:
     try:
         sol=solve_ivp(checked_rhs,(t[0],t[-1]),c.initial,t_eval=t,method=e.method,rtol=e.rtol,atol=atol,max_step=np.inf if e.max_step is None else e.max_step*TIME[m.time_unit])
         diag.update(nfev=sol.nfev,njev=sol.njev,message=sol.message)
-        y=sol.y.T; ok=sol.success and len(sol.t)==len(t) and np.all(np.isfinite(y)) and np.min(y,initial=0)>=-10*atol
+        y=sol.y.T; ok=sol.success and len(sol.t)==len(t) and np.all(np.isfinite(y)) and np.all(y>=-10*atol)
         if not ok: diag['reason']='incomplete integration or invalid state'
         elif np.any(y<0): diag['warning']='small negative numerical states preserved'
         return finish(sol.t,y,'succeeded' if ok else 'failed')

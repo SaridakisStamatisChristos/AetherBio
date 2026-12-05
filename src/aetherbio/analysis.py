@@ -97,8 +97,8 @@ def summarize(cases):
     if not ok:return out
     ref=ok[0]
     for r in ok:
-        if r.ids!=ref.ids or r.units!=ref.units or r.project.model.family!=ref.project.model.family or getattr(r.project.model,'mode',None)!=getattr(ref.project.model,'mode',None) or not np.array_equal(r.time,ref.time):raise ValueError('incompatible comparison grid or model')
-    a=np.stack([r.states for r in ok]);out.update(time=ref.time.tolist(),ids=ref.ids,units=ref.units,mean=a.mean(axis=0).tolist(),sd=a.std(axis=0,ddof=1).tolist() if len(a)>1 else None,quantiles=np.quantile(a,[.05,.5,.95],axis=0,method='linear').tolist());return out
+        if r.ids!=ref.ids or r.units!=ref.units or r.project.model.family!=ref.project.model.family or getattr(r.project.model,'mode',None)!=getattr(ref.project.model,'mode',None) or r.diagnostics['time_unit']!=ref.diagnostics['time_unit'] or not np.array_equal(r.time,ref.time):raise ValueError('incompatible comparison grid or model')
+    a=np.stack([r.states for r in ok]);out.update(time=ref.time.tolist(),time_unit=ref.diagnostics['time_unit'],ids=ref.ids,units=ref.units,mean=a.mean(axis=0).tolist(),sd=a.std(axis=0,ddof=1).tolist() if len(a)>1 else None,quantiles=np.quantile(a,[.05,.5,.95],axis=0,method='linear').tolist());return out
 
 
 def run_plan(project:Project,plan:dict)->PlanResult:
@@ -112,22 +112,64 @@ def run_plan(project:Project,plan:dict)->PlanResult:
         for i in range(n):cases.append((f'replicate-{i:03d}',project.model_copy(update={'experiment':project.experiment.model_copy(update={'seed':seed,'stream':[0,i]})})))
     elif kind=='sweep':
         if set(plan)!={'kind','axes'} or not isinstance(plan['axes'],dict) or not 1<=len(plan['axes'])<=2:raise ValueError('one or two named axes required')
-        if not isinstance(project.model,Population) or project.model.family.endswith('_teaching'):raise ValueError('sweeps supported for benign population and abstract feedback families only')
-        axes=sorted(plan['axes'].items());params={p.id for p in project.model.parameters};states={s.id for s in project.model.states}
+        if isinstance(project.model,Boolean) or (isinstance(project.model,Population) and project.model.family.endswith('_teaching')):raise ValueError('sweeps supported for benign population, generic reaction and abstract feedback families only; no transmission parameter optimization')
+        axes=sorted(plan['axes'].items());params={p.id for p in project.model.parameters} if isinstance(project.model,Population) else set();states={s.id for s in (project.model.states if isinstance(project.model,Population) else project.model.species)}
+        rates={f'{r.id}.{k}' for r in project.model.reactions for k in ('k','vmax','km') if hasattr(r.rate,k)} if isinstance(project.model,Network) else set()
         for k,values in axes:
             prefix,sep,name=k.partition(':')
-            if not sep or not ((prefix=='parameter' and name in params) or (prefix=='initial' and name in states)):raise ValueError('unknown sweep axis')
+            if not sep or not ((prefix=='parameter' and name in params) or (prefix=='initial' and name in states) or (prefix=='rate' and name in rates)):raise ValueError('unknown sweep axis')
             if not isinstance(values,list) or not values or len(values)>200 or any(type(v) not in (int,float) or not math.isfinite(v) for v in values) or len(set(values))!=len(values):raise ValueError('invalid sweep values')
         if math.prod(len(v) for _,v in axes)>200:raise ValueError('case budget exceeded')
         import copy
         for i,values in enumerate(product(*(v for _,v in axes))):
             d=copy.deepcopy(raw)
             for (k,_),v in zip(axes,values):
-                prefix,name=k.split(':'); rows=d['model']['parameters' if prefix=='parameter' else 'states'];next(row for row in rows if row['id']==name)['value' if prefix=='parameter' else 'initial']=v
+                prefix,name=k.split(':')
+                if prefix=='rate':
+                    rid,key=name.split('.');next(row for row in d['model']['reactions'] if row['id']==rid)['rate'][key]=v
+                else:
+                    rows=d['model']['parameters' if prefix=='parameter' else ('states' if 'states' in d['model'] else 'species')];next(row for row in rows if row['id']==name)['value' if prefix=='parameter' else 'initial']=v
             cases.append((f'case-{i:03d}',Project.model_validate(d)))
+    elif kind=='refinement':
+        if set(plan)!={'kind','cases'} or project.experiment.method in ('SSA','boolean') or not isinstance(plan['cases'],list) or not 2<=len(plan['cases'])<=20:raise ValueError('refinement requires 2–20 explicit ODE configurations')
+        for i,cfg in enumerate(plan['cases']):
+            if not isinstance(cfg,dict) or set(cfg)-{'method','rtol','atol_scale','max_step'}:raise ValueError('invalid refinement case')
+            import copy
+            d=copy.deepcopy(raw);d['experiment'].update(cfg);cases.append((f'refine-{i:03d}',Project.model_validate(d)))
     else:raise ValueError('unsupported plan kind')
     from .core import time_grid
     budget=sum(len(time_grid(p))*len(compile_model(p.model).ids) for _,p in cases)
     if budget>5_000_000:raise ValueError('plan output budget exceeded')
     runs=tuple((i,simulate(p)) for i,p in cases);summary=summarize(runs) if kind=='replicates' else {'case_status':{i:r.status for i,r in runs},'counts':{s:sum(r.status==s for _,r in runs) for s in ('succeeded','failed','cancelled')}}
+    if kind=='refinement':
+        valid=[(i,r) for i,r in runs if r.status=='succeeded']
+        if valid:
+            ref_id,ref=valid[-1];summary['reference_case']=ref_id;summary['comparison_kind']='numerical agreement, not proof of biological validity';summary['max_absolute_difference']={i:float(np.max(np.abs(r.states-ref.states))) for i,r in valid}
     return PlanResult(runs,summary)
+
+
+def exact_left_nullspace(stoichiometry):
+    """Bounded rational RREF oracle for exact integer left-null vectors.
+
+    Large general symbolic structural analysis belongs to Campaign H.
+    """
+    from fractions import Fraction
+    from math import gcd,lcm
+    S=np.asarray(stoichiometry)
+    if S.ndim!=2 or S.dtype.kind not in 'iu' or max(S.shape,default=0)>16:raise ValueError('exact oracle limited to small integer matrices')
+    m,n=S.shape;A=[[Fraction(int(v)) for v in row] for row in S.T];piv=[];row=0
+    for col in range(m):
+        k=next((k for k in range(row,n) if A[k][col]),None)
+        if k is None:continue
+        A[row],A[k]=A[k],A[row];v=A[row][col];A[row]=[x/v for x in A[row]]
+        for i in range(n):
+            if i!=row and A[i][col]:
+                q=A[i][col];A[i]=[x-q*y for x,y in zip(A[i],A[row])]
+        piv.append(col);row+=1
+        if row==n:break
+    basis=[]
+    for free in (i for i in range(m) if i not in piv):
+        v=[Fraction(0)]*m;v[free]=Fraction(1)
+        for i,col in enumerate(piv):v[col]=-A[i][free]
+        denom=lcm(*(x.denominator for x in v));z=[int(x*denom) for x in v];g=gcd(*z);basis.append([x//g for x in z])
+    return basis

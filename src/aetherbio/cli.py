@@ -6,6 +6,7 @@ from pydantic import ValidationError
 from . import sdk
 from .storage import canonical,ArtifactCorrupt,RevisionConflict,read_json
 from .core import SCOPE
+from .errors import AetherBioError
 
 def examples():return sorted(p.name[:-5] for p in importlib.resources.files('aetherbio').joinpath('examples').iterdir() if p.name.endswith('.json'))
 def example(name):
@@ -32,6 +33,7 @@ def parser():
     d=sub.add_parser('render');d.add_argument('run');d.add_argument('--plot',default='trajectory');d.add_argument('--format',choices=['svg','png']);d.add_argument('--out',required=True)
     d=sub.add_parser('animate');d.add_argument('run');d.add_argument('--fps',type=int,default=30);d.add_argument('--duration',type=float,default=10);d.add_argument('--out',required=True);d.add_argument('--draft',action='store_true')
     d=sub.add_parser('exchange');d.add_argument('run');d.add_argument('--format',choices=['neutral','csv'],default='neutral');d.add_argument('--out',required=True)
+    d=sub.add_parser('recover');d.add_argument('--workspace',required=True)
     d=sub.add_parser('serve');d.add_argument('--workspace',required=True);d.add_argument('--port',type=int,default=8772)
     return p
 
@@ -56,13 +58,17 @@ def main(argv=None):
             sdk.render(sdk.open_result(a.run),a.plot,a.out)
         elif c=='animate':sdk.animate(sdk.open_result(a.run),{'fps':a.fps,'duration':a.duration,'resolution':[1280,720] if a.draft else [1920,1080]},a.out)
         elif c=='exchange':sdk.exchange(sdk.open_result(a.run),a.format,a.out)
+        elif c=='recover':
+            from .studio.jobs import recover_workspace
+            output({'recovered':recover_workspace(a.workspace)})
         elif c=='serve':
             import uvicorn
             from .studio.api import create_app
             if not 1024<=a.port<=65535:raise ValueError('invalid port')
             uvicorn.run(create_app(Path(a.workspace),a.port),host='127.0.0.1',port=a.port)
         return 0
-    except (ArtifactCorrupt,RevisionConflict,OSError) as e:code=6;message=str(e)
+    except AetherBioError as e:code=e.exit_code;message=str(e)
+    except OSError as e:code=6;message=str(e)
     except (ValidationError,ValueError,TypeError) as e:code=2;message=str(e)
     except (ImportError,RuntimeError) as e:code=3;message=str(e)
     except ArithmeticError as e:code=4;message=str(e)

@@ -2,8 +2,8 @@
 from .schema import Project
 from .core import compile_model, simulate, RunResult
 from .analysis import analyze, run_plan, PlanResult
-from .storage import load_project, save_revision, open_revision, open_result, write_result, exchange
-from .render import render, animate
+from .storage import load_project, save_revision, open_revision, open_result, write_result, exchange, open_exchange
+from .render import render, animate, render_plate, render_ensemble
 
 def validate(project:Project|dict)->dict:
     """Validate complete project, including compile and canonical time conversion."""

@@ -562,6 +562,24 @@
           "title": "Reference Scale",
           "type": "number"
         },
+        "component_scales": {
+          "anyOf": [
+            {
+              "patternProperties": {
+                "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$": {
+                  "exclusiveMinimum": 0,
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Component Scales"
+        },
         "max_step": {
           "anyOf": [
             {
@@ -626,7 +644,22 @@
       "type": "string"
     },
     "model": {
-      "anyOf": [
+      "discriminator": {
+        "mapping": {
+          "boolean_network": "#/$defs/Boolean",
+          "competition": "#/$defs/Population",
+          "exponential": "#/$defs/Population",
+          "hill_feedback": "#/$defs/Population",
+          "logistic": "#/$defs/Population",
+          "logistic_prey": "#/$defs/Population",
+          "lotka_volterra": "#/$defs/Population",
+          "reaction_network": "#/$defs/Network",
+          "seir_teaching": "#/$defs/Population",
+          "sir_teaching": "#/$defs/Population"
+        },
+        "propertyName": "family"
+      },
+      "oneOf": [
         {
           "$ref": "#/$defs/Population"
         },

@@ -11,7 +11,7 @@ Positive = Annotated[float, Field(gt=0, allow_inf_nan=False)]
 Count = Annotated[int, Field(ge=0, le=2**63-1)]
 Stoich = Annotated[int, Field(ge=1, le=2)]
 TimeUnit = Literal['s','min','h','day','dimensionless']
-TIME = {'s':1.,'min':60.,'h':3600.,'day':86400.,'dimensionless':1.}
+from .units import TIME, unit, convert
 
 class Strict(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True, frozen=True, allow_inf_nan=False)
@@ -151,6 +151,7 @@ class Trajectory(Strict):
     rtol: Annotated[float,Field(ge=1e-12,le=1e-3)]=1e-8
     atol_scale: Positive=1e-10
     reference_scale: Positive=1.
+    component_scales: dict[Token,Positive]|None=None
     max_step: Positive|None=None
     seed: Annotated[int, Field(ge=0,le=2**128-1)]=0
     stream: list[Annotated[int,Field(ge=0,le=2**32-1)]]=Field(default_factory=list,max_length=8)
@@ -170,7 +171,7 @@ class Project(Strict):
     schema_: Literal['aetherbio.project/v1']=Field(alias='schema')
     project_id: Token
     title: Annotated[str, Field(min_length=1,max_length=256)]
-    model: Population|Network|Boolean
+    model: Annotated[Population|Network|Boolean, Field(discriminator='family')]
     experiment: Trajectory
     provenance: Provenance
     view: dict = Field(default_factory=dict)
@@ -179,6 +180,9 @@ class Project(Strict):
     def check(self):
         m=self.model; e=self.experiment
         if not math.isfinite(e.atol_scale*e.reference_scale) or e.atol_scale*e.reference_scale<=0:raise ValueError('invalid tolerance scale product')
+        if e.component_scales is not None:
+            ids={v.id for v in (m.species if isinstance(m,Network) else m.nodes if isinstance(m,Boolean) else m.states)}
+            if set(e.component_scales)!=ids or any(not math.isfinite(e.atol_scale*v) or e.atol_scale*v<=0 for v in e.component_scales.values()):raise ValueError('component tolerance scales must match every state ID')
         expected='boolean' if isinstance(m,Boolean) else 'SSA' if isinstance(m,Network) and m.mode=='count' else 'ODE'
         if (e.method if e.method in ('boolean','SSA') else 'ODE')!=expected: raise ValueError('incompatible solver')
         if expected=='boolean':
@@ -187,4 +191,17 @@ class Project(Strict):
             if e.times is None and e.samples!=int(e.t_end-e.t0)+1: raise ValueError('Boolean requires every tick')
             if e.times is not None and any(b-a!=1 for a,b in zip(ts,ts[1:])): raise ValueError('Boolean requires consecutive ticks')
         if any(':' not in k for k in self.extensions): raise ValueError('extensions must be namespaced')
+        def inert(value,depth=0):
+            if depth>16:raise ValueError('presentation metadata depth exceeded')
+            if isinstance(value,dict):
+                if len(value)>256 or any(type(k) is not str or len(k)>256 for k in value):raise ValueError('metadata object limit')
+                for v in value.values():inert(v,depth+1)
+            elif isinstance(value,list):
+                if len(value)>4096:raise ValueError('metadata array limit')
+                for v in value:inert(v,depth+1)
+            elif isinstance(value,str):
+                if len(value)>8192:raise ValueError('metadata string limit')
+            elif type(value) is float and not math.isfinite(value):raise ValueError('nonfinite metadata')
+            elif value is not None and type(value) not in (float,int,bool):raise ValueError('non-JSON metadata')
+        inert(self.view);inert(self.extensions)
         return self
