@@ -131,7 +131,7 @@ def create_app(workspace:Path,port=8772):
         if not 0<=start<=100000 or not 1<=limit<=1000 or field not in ('states','rates'):raise ValueError('invalid page')
         r=open_result(run_path(id));a=r.states if field=='states' else r.rates
         if a is None:raise ValueError('array unavailable')
-        return {'time':r.time[start:start+limit].tolist(),'values':a[start:start+limit].tolist(),'ids':r.ids if field=='states' else compile_model(r.project.model).reaction_ids,'units':r.units if field=='states' else ['mol/L/s']*a.shape[1],'total':len(r.time),'exact_values':[[str(int(v)) for v in row] for row in a[start:start+limit]] if a.dtype.kind in 'iu' else None}
+        return {'time':r.time[start:start+limit].tolist(),'values':a[start:start+limit].tolist(),'ids':r.ids if field=='states' else compile_model(r.project.model).reaction_ids,'units':r.units if field=='states' else ['mol/L/s']*a.shape[1],'total':len(r.time),'scope':r.diagnostics['scope'],'time_unit':r.diagnostics['time_unit'],'exact_values':[[str(int(v)) for v in row] for row in a[start:start+limit]] if a.dtype.kind in 'iu' else None}
     @app.get('/api/v1/runs/{id}/analysis/{kind}')
     def analysis(id:str,kind:str):return analyze(open_result(run_path(id)),kind)
     @app.post('/api/v1/plan-exports')

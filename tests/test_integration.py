@@ -33,6 +33,8 @@ def test_movie(tmp_path):
     r=simulate(example('stochastic-transfer'));out=tmp_path/'clip.mp4'
     if not shutil.which('ffmpeg') or not shutil.which('ffprobe'):pytest.skip('optional video binaries unavailable')
     animate(r,{'fps':4,'duration':1,'resolution':[640,360]},out);assert out.stat().st_size>1000;assert read_json(out.with_suffix('.frames')/'video.json')['frames']==4
+    from aetherbio.core import SCOPE
+    meta=json.loads(subprocess.check_output([shutil.which('ffprobe'),'-v','error','-show_format','-of','json',str(out)],text=True));assert meta['format']['tags']['comment']==SCOPE
 
 def test_cli(tmp_path):
     d=tmp_path/'lab';assert main(['new',str(d),'--template','reversible-transfer'])==0;assert main(['validate',str(d/'project.json')])==0;assert main(['run',str(d/'project.json'),'--out',str(tmp_path/'run')])==0;assert main(['analyze',str(tmp_path/'run'),'--kind','conservation'])==0;assert main(['run',str(d/'project.json'),'--out',str(tmp_path/'run')])!=0

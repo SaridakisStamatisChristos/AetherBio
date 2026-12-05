@@ -57,38 +57,70 @@ def test_boolean_nonzero_transient():
     assert r.diagnostics['cycle']=={'transient':2,'period':1}
 
 
-@pytest.mark.parametrize('name',['exponential-decay','logistic-growth','predator-prey','logistic-prey','competition'])
+POPULATION_EXAMPLES=('exponential-decay','logistic-growth','predator-prey','logistic-prey','competition')
+
+
+def population_case(name,initial,coefficients):
+    """Independent checks shared by deterministic and Hypothesis case generators."""
+    def change(d):
+        for s,v in zip(d['model']['states'],initial):s['initial']=float(v)
+        for i,p in enumerate(d['model']['parameters']):
+            v=coefficients[i];key=p['id']
+            p['value']=float(4+4*v if key in ('K','Kx','Ky') else -.3+.6*v if key=='r' and name=='exponential-decay' else .05+.35*v)
+        d['experiment'].update(t_end=3.,samples=31,method='DOP853')
+    p=edit(example(name),change);r=simulate(p);assert r.status=='succeeded';assert np.min(r.states)>=-1e-8
+    q=edit(p,lambda d:(d['model']['states'].reverse(),d['model']['parameters'].reverse()))
+    np.testing.assert_array_equal(simulate(q).states,r.states)
+    def minutes(d):
+        d['model']['time_unit']='min'
+        for a in d['model']['parameters']:
+            if 's^-1' in a['unit']:a['value']*=60;a['unit']=a['unit'].replace('s^-1','min^-1')
+        d['experiment']['t_end']/=60
+    q=edit(p,minutes);rq=simulate(q);assert rq.status=='succeeded';np.testing.assert_allclose(rq.time,r.time,atol=1e-14);np.testing.assert_allclose(rq.states,r.states,rtol=1e-7,atol=1e-8)
+    a={x.id:x.value for x in p.model.parameters};x=r.states[:,0]
+    if name=='exponential-decay':np.testing.assert_allclose(x,x[0]*np.exp(a['r']*r.time),atol=1e-6,rtol=1e-6)
+    elif name=='logistic-growth':
+        target=a['K']/(1+(a['K']/x[0]-1)*np.exp(-a['r']*r.time));np.testing.assert_allclose(x,target,atol=1e-6,rtol=1e-6)
+    elif name=='predator-prey':
+        assert np.all(r.states>0);y=r.states[:,1];inv=a['delta']*x-a['gamma']*np.log(x)+a['beta']*y-a['alpha']*np.log(y);assert np.max(np.abs(inv-inv[0]))<1e-5
+    elif name in ('logistic-prey','competition'):
+        assert np.max(x)<=max(x[0],a['K'] if name=='logistic-prey' else a['Kx'])+1e-6
+        if name=='competition':assert np.max(r.states[:,1])<=max(r.states[0,1],a['Ky'])+1e-6
+    # Every generated model also exercises each independent zero-state boundary.
+    for ident in r.ids:
+        boundary=edit(p,lambda d:next(s for s in d['model']['states'] if s['id']==ident).update(initial=0.))
+        rb=simulate(boundary);assert rb.status=='succeeded';np.testing.assert_array_equal(rb.states[:,rb.ids.index(ident)],0.)
+
+
+@pytest.mark.parametrize('name',POPULATION_EXAMPLES)
 def test_population_invariant_matrix_60_cases(name):
     rng=np.random.default_rng(20261206)
-    for i in range(60):
+    for _ in range(60):population_case(name,rng.uniform(.2,3,2),rng.uniform(0,1,6))
+
+
+@pytest.mark.parametrize('name',POPULATION_EXAMPLES)
+def test_hypothesis_population_positivity_units_relabeling(name):
+    pytest.importorskip('hypothesis')
+    from hypothesis import given,settings,strategies as st
+    finite=lambda lo,hi:st.floats(lo,hi,allow_nan=False,allow_infinity=False)
+    @settings(max_examples=60,deadline=None,derandomize=True)
+    @given(st.tuples(finite(.2,3),finite(.2,3)),st.lists(finite(0,1),min_size=6,max_size=6))
+    def check(initial,coefficients):population_case(name,initial,coefficients)
+    check()
+
+
+@pytest.mark.parametrize('name',['reversible-transfer','enzyme-saturation','catalyst-incidence','closed-compartments','latent-compartments','negative-feedback'])
+def test_other_continuous_family_invariants_60_cases(name):
+    rng=np.random.default_rng(291)
+    for _ in range(60):
         def change(d):
-            for s in d['model']['states']:s['initial']=float(rng.uniform(.2,3))
-            if i%10==0:d['model']['states'][0]['initial']=0.
-            for p in d['model']['parameters']:
-                key=p['id'];p['value']=float(rng.uniform(4,8) if key in ('K','Kx','Ky') else rng.uniform(.05,.4) if key not in ('r',) else rng.uniform(-.3,.3) if name=='exponential-decay' else rng.uniform(0,.3))
-            d['experiment'].update(t_end=3.,samples=31,method='DOP853')
+            m=d['model'];rows=m.get('species',m.get('states',[]))
+            for row in rows:row['initial']=float(rng.uniform(.1,2.))
+            d['experiment'].update(t_end=2.,samples=21)
         p=edit(example(name),change);r=simulate(p);assert r.status=='succeeded';assert np.min(r.states)>=-1e-8
-        # All zero coordinates remain invariant in these population families.
-        zero=np.flatnonzero(r.states[0]==0)
-        if len(zero):np.testing.assert_array_equal(r.states[:,zero],0.)
-        q=edit(p,lambda d:(d['model']['states'].reverse(),d['model']['parameters'].reverse()))
-        np.testing.assert_array_equal(simulate(q).states,r.states)
-        # Same physical model expressed in minutes, including rate constants.
-        def minutes(d):
-            d['model']['time_unit']='min'
-            for a in d['model']['parameters']:
-                if 's^-1' in a['unit']:a['value']*=60;a['unit']=a['unit'].replace('s^-1','min^-1')
-            d['experiment']['t_end']/=60
-        q=edit(p,minutes);rq=simulate(q);assert rq.status=='succeeded';np.testing.assert_allclose(rq.time,r.time,atol=1e-14);np.testing.assert_allclose(rq.states,r.states,rtol=1e-7,atol=1e-8)
-        a={x.id:x.value for x in p.model.parameters};x=r.states[:,0]
-        if name=='exponential-decay':np.testing.assert_allclose(x,x[0]*np.exp(a['r']*r.time),atol=1e-6,rtol=1e-6)
-        elif name=='logistic-growth':
-            target=np.zeros_like(x) if x[0]==0 else a['K']/(1+(a['K']/x[0]-1)*np.exp(-a['r']*r.time));np.testing.assert_allclose(x,target,atol=1e-6,rtol=1e-6)
-        elif name=='predator-prey' and np.all(r.states>0):
-            y=r.states[:,1];inv=a['delta']*x-a['gamma']*np.log(x)+a['beta']*y-a['alpha']*np.log(y);assert np.max(np.abs(inv-inv[0]))<1e-5
-        elif name in ('logistic-prey','competition'):
-            assert np.max(x)<=max(x[0],a['K'] if name=='logistic-prey' else a['Kx'])+1e-6
-            if name=='competition':assert np.max(r.states[:,1])<=max(r.states[0,1],a['Ky'])+1e-6
+        if name!='negative-feedback':np.testing.assert_allclose(r.states.sum(axis=1),r.states[0].sum(),rtol=1e-7,atol=1e-9)
+        if name=='catalyst-incidence':np.testing.assert_allclose(r.states[:,r.ids.index('C')],r.states[0,r.ids.index('C')],atol=1e-10)
+        if name=='negative-feedback':assert np.max(r.states)<=max(1.,r.states[0,0])+1e-6
 
 
 def test_generic_reaction_and_boolean_properties_60_cases():
@@ -133,3 +165,9 @@ def test_teaching_scope_all_export_surfaces(name,tmp_path):
     for p in frames.glob('*.png'):
         with Image.open(p) as im:assert im.info['Description']==SCOPE
     assert all(f['scope']==SCOPE for f in json.loads((frames/'timeline.json').read_text()))
+
+
+def test_neutral_scope_semantic_mismatch_even_if_rehashed(tmp_path):
+    from aetherbio.storage import ArtifactCorrupt, digest
+    p=exchange(simulate(example('closed-compartments')),'neutral',tmp_path/'packet');f=p/'exchange.json';meta=json.loads(f.read_text());meta.pop('content_sha256');meta['scope']='Empirical observation';meta['content_sha256']=digest(meta);f.write_text(json.dumps(meta))
+    with pytest.raises(ArtifactCorrupt,match='scope'):open_exchange(p)

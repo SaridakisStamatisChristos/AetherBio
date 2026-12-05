@@ -79,10 +79,25 @@ def test_real_editor_roundtrip(tmp_path):
             from aetherbio.cli import example
             raw=example('reversible-transfer').model_dump(by_alias=True);raw['project_id']='p05-browser-ring';raw['model']['species']=[{'id':f'S{i}','compartment':'well','initial':.1,'unit':'mol/L'} for i in range(256)];raw['model']['reactions']=[{'id':f'R{i}_{d}','reactants':{f'S{i}':1},'products':{f'S{(i+d)%256}':1},'rate':{'kind':'mass_action','k':.1,'unit':'s^-1'}} for i in range(256) for d in (-1,1)]
             page.locator('details').first.locator('summary').click();page.locator('#editor').fill(json.dumps(raw));page.locator('#apply').click();page.wait_for_function("()=>document.querySelectorAll('#network [data-state]').length===256 && document.querySelectorAll('#network [data-reaction]').length===512",timeout=60000)
-            times=page.evaluate("""async()=>{const nodes=[...document.querySelectorAll('#network [data-state]')],r=[];for(let i=0;i<30;i++){const g=nodes[i],start=performance.now();g.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(g.getAttribute('aria-pressed')!=='true')throw Error('selection failed');r.push(performance.now()-start);}return r;}""")
+            import psutil,threading,statistics
+            parent=psutil.Process();stop=threading.Event()
+            def process_rss():
+                total=parent.memory_info().rss
+                for child in parent.children(recursive=True):
+                    try:total+=child.memory_info().rss
+                    except (psutil.NoSuchProcess,psutil.AccessDenied):pass
+                return total
+            baseline=process_rss();peak=[baseline]
+            def watch_rss():
+                while not stop.wait(.005):peak[0]=max(peak[0],process_rss())
+            watch=threading.Thread(target=watch_rss,daemon=True);watch.start()
+            try:
+                observed=page.evaluate("""async()=>{const nodes=[...document.querySelectorAll('#network [data-state]')],r=[];for(let i=0;i<32;i++){const g=nodes[i],start=performance.now();g.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(g.getAttribute('aria-pressed')!=='true')throw Error('selection failed');r.push(performance.now()-start);}return r;}""")
+            finally:stop.set();watch.join()
+            cold,warmup,*times=observed;peak[0]=max(peak[0],process_rss())
             ordered=sorted(times);index=.95*(len(ordered)-1);p95=ordered[math.floor(index)]+(index%1)*(ordered[math.ceil(index)]-ordered[math.floor(index)])
             print(f'P05 measured browser p95: {p95:.3f} ms (budget 150 ms)',flush=True)
-            (path/'P05-browser.json').write_text(json.dumps({'workload':'256 states, 512 channels, frozen layout','browser':browser.version,'observations_ms':times,'p95_ms':p95,'budget_ms':150,'budget_met':p95<150,'method':'keyboard activation through production handler plus two requestAnimationFrame callbacks; linear p95'},indent=2),encoding='utf-8')
+            (path/'P05-browser.json').write_text(json.dumps({'workload':'256 states, 512 channels, frozen layout','browser':browser.version,'cold_selection_ms':cold,'warmup_ms':warmup,'observations_ms':times,'median_ms':statistics.median(times),'range_ms':[min(times),max(times)],'baseline_rss_bytes':baseline,'peak_sampled_process_tree_rss_bytes':peak[0],'p95_ms':p95,'budget_ms':150,'budget_met':p95<150,'method':'keyboard activation through production handler plus two requestAnimationFrame callbacks; first action after model load recorded as cold selection; one warmup, 30 warm observations; linear p95; test+server+browser process tree RSS sampled at 5ms'},indent=2),encoding='utf-8')
             # Build a contact sheet from real rendered screenshots, with revision/run labels.
             from PIL import Image,ImageDraw
             sheet=Image.new('RGB',(960,math.ceil(len(manifest)/2)*350),'white');draw=ImageDraw.Draw(sheet)

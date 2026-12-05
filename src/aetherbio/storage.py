@@ -207,5 +207,6 @@ def open_exchange(destination):
         target=root/key
         if any(p.is_symlink() for p in (target,target.parent,root)) or file_hash(target)!=data['artifact_hashes'][key]:raise ArtifactCorrupt('exchange artifact mismatch')
     run=open_result(root/'run');mh,eh=scientific(run.project)
+    if data['scope']!=SCOPE or data['assumptions']!=run.project.provenance.assumptions or data['provenance']!=run.project.provenance.model_dump():raise ArtifactCorrupt('exchange scope or provenance mismatch')
     if data['source_model_hash']!=mh or data['experiment_hash']!=eh or data.get('project_revision',digest(run.project.model_dump(by_alias=True)))!=digest(run.project.model_dump(by_alias=True)) or data['diagnostic_status']!=run.status or data['units']!=dict(zip(run.ids,run.units)):raise ArtifactCorrupt('exchange metadata mismatch')
     return run
