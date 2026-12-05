@@ -1,0 +1,7 @@
+# Current implementation limitations and evidence boundary
+
+The development candidate implements a compact core and initial UI. The master handoff is authoritative. A feature existing in code is not acceptance evidence. Current gaps include strict solver-specific discriminated configs, full unit registry/declared per-state scales, exact general integer invariants, full archive and process resource adversaries, recovery records, validated plan persistence, complete SDK error taxonomy, native exchange readers, full typed browser forms and undo/redo conflict tests, comparison/ensemble presentation, publication plates/camera and annotation tracks, browser animation export, complete API surface and browser workflows, hash-locked transitive wheels and license/SBOM review, native qualification and performance RSS/BLAS evidence. The local browser policy prevented real browser execution; Hypothesis is unavailable locally. These are not waived.
+
+Only benign mathematical templates and hypothetical aggregate teaching models are supported; no disease-specific calibration, biological sequence design, wet-lab protocols or operational recommendations. The numeric results are conditional on declared mathematical assumptions. G–L remain as specified, not advertised as available. Native integration with other Aether applications is unverified.
+
+The original specification proposes Apache-2.0 subject to owner approval and transitive review. No completed licensing review is claimed.

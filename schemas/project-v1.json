@@ -1,0 +1,669 @@
+{
+  "$defs": {
+    "Boolean": {
+      "additionalProperties": false,
+      "properties": {
+        "time_unit": {
+          "const": "dimensionless",
+          "title": "Time Unit",
+          "type": "string"
+        },
+        "family": {
+          "const": "boolean_network",
+          "title": "Family",
+          "type": "string"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "#/$defs/Node"
+          },
+          "maxItems": 256,
+          "minItems": 1,
+          "title": "Nodes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "time_unit",
+        "family",
+        "nodes"
+      ],
+      "title": "Boolean",
+      "type": "object"
+    },
+    "Compartment": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "volume": {
+          "exclusiveMinimum": 0,
+          "title": "Volume",
+          "type": "number"
+        },
+        "unit": {
+          "const": "L",
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "volume",
+        "unit"
+      ],
+      "title": "Compartment",
+      "type": "object"
+    },
+    "MassAction": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "mass_action",
+            "count_mass_action"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "k": {
+          "minimum": 0,
+          "title": "K",
+          "type": "number"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "k",
+        "unit"
+      ],
+      "title": "MassAction",
+      "type": "object"
+    },
+    "Network": {
+      "additionalProperties": false,
+      "properties": {
+        "time_unit": {
+          "enum": [
+            "s",
+            "min",
+            "h",
+            "day",
+            "dimensionless"
+          ],
+          "title": "Time Unit",
+          "type": "string"
+        },
+        "family": {
+          "const": "reaction_network",
+          "title": "Family",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "concentration",
+            "count"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "compartments": {
+          "items": {
+            "$ref": "#/$defs/Compartment"
+          },
+          "maxItems": 1,
+          "minItems": 1,
+          "title": "Compartments",
+          "type": "array"
+        },
+        "species": {
+          "items": {
+            "$ref": "#/$defs/Species"
+          },
+          "maxItems": 256,
+          "minItems": 1,
+          "title": "Species",
+          "type": "array"
+        },
+        "reactions": {
+          "items": {
+            "$ref": "#/$defs/Reaction"
+          },
+          "maxItems": 512,
+          "title": "Reactions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "time_unit",
+        "family",
+        "mode",
+        "compartments",
+        "species",
+        "reactions"
+      ],
+      "title": "Network",
+      "type": "object"
+    },
+    "Node": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "initial": {
+          "enum": [
+            0,
+            1
+          ],
+          "title": "Initial",
+          "type": "integer"
+        },
+        "inputs": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Inputs",
+          "type": "array"
+        },
+        "table": {
+          "items": {
+            "enum": [
+              0,
+              1
+            ],
+            "type": "integer"
+          },
+          "maxItems": 256,
+          "title": "Table",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "initial",
+        "inputs",
+        "table"
+      ],
+      "title": "Node",
+      "type": "object"
+    },
+    "Population": {
+      "additionalProperties": false,
+      "properties": {
+        "time_unit": {
+          "enum": [
+            "s",
+            "min",
+            "h",
+            "day",
+            "dimensionless"
+          ],
+          "title": "Time Unit",
+          "type": "string"
+        },
+        "family": {
+          "enum": [
+            "exponential",
+            "logistic",
+            "lotka_volterra",
+            "logistic_prey",
+            "competition",
+            "hill_feedback",
+            "sir_teaching",
+            "seir_teaching"
+          ],
+          "title": "Family",
+          "type": "string"
+        },
+        "states": {
+          "items": {
+            "$ref": "#/$defs/State"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "title": "States",
+          "type": "array"
+        },
+        "parameters": {
+          "items": {
+            "$ref": "#/$defs/Quantity"
+          },
+          "maxItems": 8,
+          "title": "Parameters",
+          "type": "array"
+        }
+      },
+      "required": [
+        "time_unit",
+        "family",
+        "states",
+        "parameters"
+      ],
+      "title": "Population",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "origin": {
+          "const": "synthetic_teaching",
+          "title": "Origin",
+          "type": "string"
+        },
+        "assumptions": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "title": "Assumptions",
+          "type": "array"
+        },
+        "source_refs": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Source Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "origin",
+        "assumptions"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "Quantity": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "number"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "value",
+        "unit"
+      ],
+      "title": "Quantity",
+      "type": "object"
+    },
+    "Reaction": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "reactants": {
+          "patternProperties": {
+            "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$": {
+              "maximum": 2,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "title": "Reactants",
+          "type": "object"
+        },
+        "products": {
+          "patternProperties": {
+            "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$": {
+              "maximum": 2,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "title": "Products",
+          "type": "object"
+        },
+        "rate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MassAction"
+            },
+            {
+              "$ref": "#/$defs/Saturation"
+            }
+          ],
+          "title": "Rate"
+        }
+      },
+      "required": [
+        "id",
+        "reactants",
+        "products",
+        "rate"
+      ],
+      "title": "Reaction",
+      "type": "object"
+    },
+    "Saturation": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "saturation",
+          "title": "Kind",
+          "type": "string"
+        },
+        "vmax": {
+          "minimum": 0,
+          "title": "Vmax",
+          "type": "number"
+        },
+        "km": {
+          "exclusiveMinimum": 0,
+          "title": "Km",
+          "type": "number"
+        },
+        "vmax_unit": {
+          "title": "Vmax Unit",
+          "type": "string"
+        },
+        "km_unit": {
+          "const": "mol/L",
+          "title": "Km Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "vmax",
+        "km",
+        "vmax_unit",
+        "km_unit"
+      ],
+      "title": "Saturation",
+      "type": "object"
+    },
+    "Species": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "compartment": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+          "title": "Compartment",
+          "type": "string"
+        },
+        "initial": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "maximum": 9223372036854775807,
+              "minimum": 0,
+              "type": "integer"
+            }
+          ],
+          "title": "Initial"
+        },
+        "unit": {
+          "enum": [
+            "mol/L",
+            "count"
+          ],
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "compartment",
+        "initial",
+        "unit"
+      ],
+      "title": "Species",
+      "type": "object"
+    },
+    "State": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "initial": {
+          "minimum": 0,
+          "title": "Initial",
+          "type": "number"
+        },
+        "unit": {
+          "enum": [
+            "count",
+            "dimensionless"
+          ],
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "initial",
+        "unit"
+      ],
+      "title": "State",
+      "type": "object"
+    },
+    "Trajectory": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "trajectory",
+          "default": "trajectory",
+          "title": "Kind",
+          "type": "string"
+        },
+        "method": {
+          "enum": [
+            "RK45",
+            "DOP853",
+            "Radau",
+            "BDF",
+            "SSA",
+            "boolean"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "t0": {
+          "default": 0.0,
+          "title": "T0",
+          "type": "number"
+        },
+        "t_end": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "T End"
+        },
+        "samples": {
+          "anyOf": [
+            {
+              "maximum": 100000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Samples"
+        },
+        "times": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Times"
+        },
+        "rtol": {
+          "default": 1e-08,
+          "maximum": 0.001,
+          "minimum": 1e-12,
+          "title": "Rtol",
+          "type": "number"
+        },
+        "atol_scale": {
+          "default": 1e-10,
+          "exclusiveMinimum": 0,
+          "title": "Atol Scale",
+          "type": "number"
+        },
+        "reference_scale": {
+          "default": 1.0,
+          "exclusiveMinimum": 0,
+          "title": "Reference Scale",
+          "type": "number"
+        },
+        "max_step": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Step"
+        },
+        "seed": {
+          "default": 0,
+          "maximum": 340282366920938463463374607431768211455,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "stream": {
+          "items": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 8,
+          "title": "Stream",
+          "type": "array"
+        },
+        "event_cap": {
+          "default": 1000000,
+          "maximum": 1000000,
+          "minimum": 1,
+          "title": "Event Cap",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "method"
+      ],
+      "title": "Trajectory",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "aetherbio.project/v1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "project_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+      "title": "Project Id",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "model": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Population"
+        },
+        {
+          "$ref": "#/$defs/Network"
+        },
+        {
+          "$ref": "#/$defs/Boolean"
+        }
+      ],
+      "title": "Model"
+    },
+    "experiment": {
+      "$ref": "#/$defs/Trajectory"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "view": {
+      "additionalProperties": true,
+      "title": "View",
+      "type": "object"
+    },
+    "extensions": {
+      "additionalProperties": true,
+      "title": "Extensions",
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema",
+    "project_id",
+    "title",
+    "model",
+    "experiment",
+    "provenance"
+  ],
+  "title": "Project",
+  "type": "object"
+}

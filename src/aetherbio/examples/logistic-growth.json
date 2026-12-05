@@ -1,0 +1,51 @@
+{
+  "schema": "aetherbio.project/v1",
+  "project_id": "logistic-growth",
+  "title": "Logistic Growth",
+  "model": {
+    "family": "logistic",
+    "time_unit": "s",
+    "states": [
+      {
+        "id": "N",
+        "initial": 2.0,
+        "unit": "count"
+      }
+    ],
+    "parameters": [
+      {
+        "id": "r",
+        "value": 0.5,
+        "unit": "s^-1"
+      },
+      {
+        "id": "K",
+        "value": 10.0,
+        "unit": "count"
+      }
+    ]
+  },
+  "experiment": {
+    "kind": "trajectory",
+    "method": "DOP853",
+    "t0": 0.0,
+    "t_end": 10.0,
+    "samples": 101
+  },
+  "provenance": {
+    "origin": "synthetic_teaching",
+    "assumptions": [
+      "Hypothetical mathematical system; no empirical biological inference",
+      "Fixed parameters and stated units"
+    ],
+    "source_refs": []
+  },
+  "view": {
+    "theme": "scientific-light",
+    "panels": [
+      "network",
+      "trajectory",
+      "diagnostics"
+    ]
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "schema": "aetherbio.project/v1",
+  "project_id": "stochastic-decay",
+  "title": "Stochastic Decay",
+  "model": {
+    "family": "reaction_network",
+    "mode": "count",
+    "time_unit": "s",
+    "compartments": [
+      {
+        "id": "well",
+        "volume": 1.0,
+        "unit": "L"
+      }
+    ],
+    "species": [
+      {
+        "id": "A",
+        "compartment": "well",
+        "initial": 20,
+        "unit": "count"
+      }
+    ],
+    "reactions": [
+      {
+        "id": "decay",
+        "reactants": {
+          "A": 1
+        },
+        "products": {},
+        "rate": {
+          "kind": "count_mass_action",
+          "k": 0.2,
+          "unit": "s^-1"
+        }
+      }
+    ]
+  },
+  "experiment": {
+    "kind": "trajectory",
+    "method": "SSA",
+    "t0": 0.0,
+    "t_end": 10.0,
+    "samples": 101
+  },
+  "provenance": {
+    "origin": "synthetic_teaching",
+    "assumptions": [
+      "Hypothetical mathematical system; no empirical biological inference",
+      "Fixed parameters and stated units"
+    ],
+    "source_refs": []
+  },
+  "view": {
+    "theme": "scientific-light",
+    "panels": [
+      "network",
+      "trajectory",
+      "diagnostics"
+    ]
+  }
+}

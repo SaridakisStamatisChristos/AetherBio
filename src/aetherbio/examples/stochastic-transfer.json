@@ -1,0 +1,84 @@
+{
+  "schema": "aetherbio.project/v1",
+  "project_id": "stochastic-transfer",
+  "title": "Stochastic Transfer",
+  "model": {
+    "family": "reaction_network",
+    "mode": "count",
+    "time_unit": "s",
+    "compartments": [
+      {
+        "id": "well",
+        "volume": 1.0,
+        "unit": "L"
+      }
+    ],
+    "species": [
+      {
+        "id": "A",
+        "compartment": "well",
+        "initial": 1,
+        "unit": "count"
+      },
+      {
+        "id": "B",
+        "compartment": "well",
+        "initial": 0,
+        "unit": "count"
+      }
+    ],
+    "reactions": [
+      {
+        "id": "forward",
+        "reactants": {
+          "A": 1
+        },
+        "products": {
+          "B": 1
+        },
+        "rate": {
+          "kind": "count_mass_action",
+          "k": 0.4,
+          "unit": "s^-1"
+        }
+      },
+      {
+        "id": "reverse",
+        "reactants": {
+          "B": 1
+        },
+        "products": {
+          "A": 1
+        },
+        "rate": {
+          "kind": "count_mass_action",
+          "k": 0.1,
+          "unit": "s^-1"
+        }
+      }
+    ]
+  },
+  "experiment": {
+    "kind": "trajectory",
+    "method": "SSA",
+    "t0": 0.0,
+    "t_end": 10.0,
+    "samples": 101
+  },
+  "provenance": {
+    "origin": "synthetic_teaching",
+    "assumptions": [
+      "Hypothetical mathematical system; no empirical biological inference",
+      "Fixed parameters and stated units"
+    ],
+    "source_refs": []
+  },
+  "view": {
+    "theme": "scientific-light",
+    "panels": [
+      "network",
+      "trajectory",
+      "diagnostics"
+    ]
+  }
+}
