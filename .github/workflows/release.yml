@@ -25,7 +25,8 @@ jobs:
       - if: runner.os == 'Linux'
         run: python -m playwright install-deps chromium
       - run: python -m pytest -q tests -k 'not test_movie'
-      - run: python -m pip wheel --wheel-dir wheelhouse --only-binary=:all: -c requirements/runtime.in .
+      - run: >-
+          python -m pip wheel --wheel-dir wheelhouse --only-binary=:all: -c requirements/runtime.in .
       - run: python scripts/lock_wheelhouse.py wheelhouse qualification-locks
       - run: python -m venv clean
       - if: runner.os == 'Linux'
