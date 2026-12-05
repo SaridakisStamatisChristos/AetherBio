@@ -19,7 +19,7 @@ jobs:
       - run: node --check src/aetherbio/studio/static/app.js
       - run: python -m ruff check --select E9,F63,F7,F82 src tests scripts benchmarks
       - run: python -m mypy --check-untyped-defs --follow-imports=silent --ignore-missing-imports src/aetherbio/units.py src/aetherbio/errors.py src/aetherbio/sdk.py
-      - run: python -m pytest -q tests/test_reference.py tests/test_adversarial.py tests/test_properties.py tests/test_hardening.py tests/test_integration.py tests/test_packaging.py tests/test_closure.py -k "not test_movie"
+      - run: python -m pytest -q tests/test_reference.py tests/test_adversarial.py tests/test_properties.py tests/test_hardening.py tests/test_integration.py tests/test_packaging.py tests/test_closure.py tests/test_final_acceptance.py -k "not test_movie"
   browser:
     runs-on: ubuntu-latest
     steps:

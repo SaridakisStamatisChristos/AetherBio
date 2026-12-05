@@ -127,6 +127,7 @@ def open_result(path)->RunResult:
     p=load_project(root/'project.json');meta=read_json(root/'result.json');diag=read_json(root/'diagnostics.json');c=compile_model(p.model);mh,eh=scientific(p)
     try:ResultMetadata.model_validate(meta)
     except ValidationError as exc:raise ArtifactCorrupt('invalid result metadata schema') from exc
+    if meta['scope']!=SCOPE or diag.get('scope')!=SCOPE or diag.get('assumptions')!=p.provenance.assumptions:raise ArtifactCorrupt('scientific scope or assumptions mismatch')
     if meta['schema']!='aetherbio.result/v1' or meta['project_revision']!=digest(p.model_dump(by_alias=True)) or meta['model_hash']!=mh or meta['experiment_hash']!=eh or tuple(meta['ids'])!=c.ids or tuple(meta['units'])!=c.units or meta['status'] not in ('succeeded','failed','cancelled'):raise ArtifactCorrupt('metadata mismatch')
     f=root/'arrays.npz'
     with zipfile.ZipFile(f) as z:
@@ -180,7 +181,7 @@ def exchange(result,target_format,destination):
     dst=Path(destination)
     if target_format=='csv':
         with dst.open('x',encoding='utf-8',newline='') as f:
-            w=csv.writer(f);w.writerow(['run_id','time','state_id','value','unit','valid']);w.writerows((result.project.project_id,t,s,v.item(),u,result.status=='succeeded') for t,row in zip(result.time,result.states) for s,v,u in zip(result.ids,row,result.units))
+            w=csv.writer(f);w.writerow(['run_id','time','state_id','value','unit','valid','scope']);w.writerows((result.project.project_id,t,s,v.item(),u,result.status=='succeeded',SCOPE) for t,row in zip(result.time,result.states) for s,v,u in zip(result.ids,row,result.units))
         return dst
     if target_format!='neutral':raise ValueError('unsupported exchange format')
     if dst.exists():raise FileExistsError(dst)

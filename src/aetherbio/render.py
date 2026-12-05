@@ -164,7 +164,7 @@ def render(result:RunResult,PlotSpec,destination):
     fig=_figure(result,spec.get('kind','trajectory'),spec.get('theme','light'),tuple(spec.get('size',[12.8,7.2])),annotation=spec.get('annotation'),axis_limits=spec.get('axis_limits'))
     from matplotlib import rc_context
     with rc_context({'svg.fonttype':'none','text.parse_math':False}):
-        with dst.open('xb') as f:fig.savefig(f,format=dst.suffix[1:],dpi=100)
+        with dst.open('xb') as f:fig.savefig(f,format=dst.suffix[1:],dpi=100,metadata={'Description':SCOPE})
     fig.clear();return dst
 
 def timeline(result:RunResult,fps=30,duration=10,mapping='nearest'):
@@ -187,7 +187,7 @@ def timeline(result:RunResult,fps=30,duration=10,mapping='nearest'):
             if k+1<len(t) and t[k+1]-v<v-t[k]:k+=1
             display=float(t[k]);label='nearest recorded solver observation'
         else:label='linear presentation interpolation'
-        rows.append({'frame':i,'presentation_time':i/fps,'requested_model_time':float(v),'observation_index':k,'recorded_model_time':float(t[k]),'display_time':display,'mapping':label,'state_basis':basis})
+        rows.append({'frame':i,'presentation_time':i/fps,'requested_model_time':float(v),'observation_index':k,'recorded_model_time':float(t[k]),'display_time':display,'mapping':label,'state_basis':basis,'scope':SCOPE,'time_unit':result.diagnostics['time_unit']})
     return rows
 
 def animate(result:RunResult,TimelineSpec,output):
@@ -210,18 +210,18 @@ def animate(result:RunResult,TimelineSpec,output):
         for j,line in enumerate(lines):line.set_data(draw_t,draw_y[:,j])
         marker.set_xdata([row['display_time']]*2);caption.set_text(row['mapping']+' | t='+format(row['display_time'],'.6g'));annotation.set_text(row['annotation'])
         ax.set_xlim(*row['axis_limits'].get('x',fixed['x']));ax.set_ylim(*row['axis_limits'].get('y',fixed['y']))
-        fig.savefig(frames/f'{i:06d}.png',dpi=100)
+        fig.savefig(frames/f'{i:06d}.png',dpi=100,metadata={'Description':SCOPE})
     fig.clear()
     atomic(frames/'timeline.json',canonical(rows))
     if dst.suffix!='.mp4':return frames
     ff=shutil.which('ffmpeg');probe=shutil.which('ffprobe')
     if not ff or not probe:raise BackendUnavailable('FFmpeg/ffprobe unavailable; numbered observation frames retained')
-    tmp=dst.with_name('.'+dst.stem+'.partial.mp4');cmd=[ff,'-hide_banner','-loglevel','error','-n','-framerate',str(fps),'-i',str(frames/'%06d.png'),'-c:v','libx264','-pix_fmt','yuv420p','-frames:v',str(len(rows)),str(tmp)]
+    tmp=dst.with_name('.'+dst.stem+'.partial.mp4');cmd=[ff,'-hide_banner','-loglevel','error','-n','-framerate',str(fps),'-i',str(frames/'%06d.png'),'-c:v','libx264','-pix_fmt','yuv420p','-frames:v',str(len(rows)),'-metadata','comment='+SCOPE,str(tmp)]
     try:
         subprocess.run(cmd,check=True,timeout=300);info=json.loads(subprocess.check_output([probe,'-v','error','-count_frames','-show_streams','-of','json',str(tmp)],timeout=30));v=next(s for s in info['streams'] if s['codec_type']=='video')
         if int(v['nb_read_frames'])!=len(rows) or abs(float(v['duration'])-duration)>1/fps or [v['width'],v['height']]!=size:raise RuntimeError('video qualification mismatch')
         if dst.exists():raise FileExistsError(dst)
-        tmp.rename(dst);atomic(frames/'video.json',canonical({'frames':len(rows),'fps':fps,'sha256':file_hash(dst),'probe':v,'command':cmd,'ffmpeg_version':subprocess.check_output([ff,'-version'],timeout=15,text=True).splitlines()[0]}));return dst
+        tmp.rename(dst);atomic(frames/'video.json',canonical({'frames':len(rows),'fps':fps,'sha256':file_hash(dst),'probe':v,'scope':SCOPE,'command':cmd,'ffmpeg_version':subprocess.check_output([ff,'-version'],timeout=15,text=True).splitlines()[0]}));return dst
     finally:
         if tmp.exists():tmp.unlink()
 
@@ -241,7 +241,7 @@ def render_plate(result:RunResult,kinds,destination,*,size=(19.2,10.8),theme='li
             ax=fig.add_subplot(2 if len(kinds)>2 else 1,2 if len(kinds)>1 else 1,i+1)
             _figure(result,kind,theme,target=(fig,ax),annotation=(annotations or {}).get(kind),axis_limits=(axis_limits or {}).get(kind))
         _caption(fig,result,fg)
-        with dst.open('xb') as f:fig.savefig(f,format=dst.suffix[1:],dpi=100)
+        with dst.open('xb') as f:fig.savefig(f,format=dst.suffix[1:],dpi=100,metadata={'Description':SCOPE})
         fig.clear()
     return dst
 
@@ -258,5 +258,5 @@ def render_ensemble(summary,destination):
     if dst.suffix not in ('.png','.svg'):raise ValueError('unsupported plot format')
     from matplotlib import rc_context
     with rc_context({'svg.fonttype':'none','text.parse_math':False}):
-        with dst.open('xb') as f:fig.savefig(f,format=dst.suffix[1:],dpi=100)
+        with dst.open('xb') as f:fig.savefig(f,format=dst.suffix[1:],dpi=100,metadata={'Description':SCOPE})
     fig.clear();return dst

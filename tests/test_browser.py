@@ -38,6 +38,16 @@ def test_real_editor_roundtrip(tmp_path):
             page.get_by_role('button',name='Delete species A',exact=True).click();page.locator('#validate').click();page.wait_for_function("()=>/unknown|dangling/i.test(document.querySelector('#status').textContent)",timeout=15000)
             page.locator('#undo').click();page.locator('#validate').click();page.locator('#status').get_by_text('Validated',exact=False).wait_for()
             page.get_by_role('button',name='Add channel',exact=True).click();page.locator('#validate').click();page.locator('#status').get_by_text('Validated',exact=False).wait_for();page.wait_for_function("()=>document.querySelectorAll('#network [data-reaction]').length===3",timeout=15000)
+            # Run the newly added channel, not only the earlier rate edit.
+            previous_id=page.evaluate('()=>run.id');previous_points=page.locator('#plot polyline').first.get_attribute('points')
+            page.locator('#run').click();page.wait_for_function("old=>run && run.id!==old && run.meta.status==='succeeded' && !document.querySelector('#run').disabled",arg=previous_id,timeout=60000)
+            assert page.locator('#plot polyline').first.get_attribute('points')!=previous_points
+            from aetherbio.schema import Project
+            from aetherbio.sdk import simulate
+            import numpy as np
+            expected=simulate(Project.model_validate(page.evaluate('()=>project')));assert expected.status=='succeeded'
+            observed=page.request.get(url+'/api/v1/runs/'+page.evaluate('()=>run.id')+'/arrays?start=0&limit=101').json()
+            np.testing.assert_array_equal(observed['values'],expected.states)
             # Reopen the same persisted revision and exercise a real stale browser tab.
             page.locator('#save').click();page.locator('#status').get_by_text('Saved immutable revision',exact=False).wait_for();saved=page.evaluate('()=>({id:project.project_id,rev:revision})');other=browser.new_page();other.goto(url);other.locator('#saved').get_by_role('button',name=saved['id'],exact=True).click();other.locator('#status').get_by_text('Validated',exact=False).wait_for();assert other.evaluate('()=>revision')==saved['rev']
             page.get_by_label('Title',exact=True).fill('Revised transfer example');page.get_by_label('Title',exact=True).press('Tab');page.locator('#save').click();page.locator('#status').get_by_text('Saved immutable revision',exact=False).wait_for();assert page.evaluate('()=>revision')!=saved['rev']

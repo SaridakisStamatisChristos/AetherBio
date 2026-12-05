@@ -6,7 +6,7 @@ import math
 import numpy as np
 from scipy.optimize import brentq
 from .schema import Project, Population, Network, Boolean
-from .core import RunResult, compile_model, simulate, analytic, conservation
+from .core import RunResult, compile_model, simulate, analytic, conservation, SCOPE
 
 
 def local_stability(c, state, *, tolerance=1e-7):
@@ -69,7 +69,7 @@ def equilibria(p:Project):
     return {'candidates':[local_stability(c,x) for x in candidates],'notes':notes}
 
 
-def analyze(result:RunResult,request='summary'):
+def _analyze(result:RunResult,request='summary'):
     """Derive diagnostics from a successful trajectory only, with explicit method."""
     if result.status!='succeeded':return {'status':result.status,'reason':result.diagnostics.get('reason'),'analysis_available':False}
     p=result.project;c=compile_model(p.model);y=result.states;t=result.time
@@ -85,6 +85,11 @@ def analyze(result:RunResult,request='summary'):
         bounds=np.maximum(np.max(y,axis=0)*1.25,1.);axes=[np.linspace(0,b,21) for b in bounds];points=np.array(list(product(*axes)));vectors=np.stack([c.rhs(0,x) for x in points]);return {'points':points.tolist(),'vectors':vectors.tolist(),'ids':c.ids,'units':c.units,'equilibria':equilibria(p)}
     if request!='summary':raise ValueError('unsupported analysis')
     return {**result.diagnostics,'state_min':y.min(axis=0).tolist(),'state_max':y.max(axis=0).tolist()}
+
+
+def analyze(result:RunResult,request='summary'):
+    """Include scientific applicability and assumptions in every exported analysis."""
+    return {**_analyze(result,request),'scope':SCOPE,'assumptions':result.project.provenance.assumptions}
 
 
 @dataclass(frozen=True)

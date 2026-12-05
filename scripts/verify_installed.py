@@ -79,6 +79,9 @@ def main():
     with tempfile.TemporaryDirectory(prefix='AetherBio offline Ω ') as temp, patch.object(socket.socket, 'connect', deny), patch.object(socket.socket, 'connect_ex', deny), patch.object(socket, 'getaddrinfo', deny), patch('shutil.which', return_value=None):
         os.chdir(temp)
         assert cli(['doctor', '--json']) == 0
+        help_run = subprocess.run([sys.executable, '-I', '-m', 'aetherbio.cli', '--help'], capture_output=True, text=True, check=True)
+        assert all(command in help_run.stdout for command in ('doctor', 'validate', 'run', 'serve', 'exchange'))
+        assert not help_run.stderr
         for name in examples():
             root = Path(name)
             assert cli(['new', str(root), '--template', name]) == 0
@@ -94,7 +97,7 @@ def main():
         os.chdir(Path.home())
     with tempfile.TemporaryDirectory(prefix='AetherBio installed API ') as temp:
         parity=verify_api(Path(temp),ex05,metadata)
-    output.write_text(json.dumps({'version':importlib.metadata.version('aetherbio'),'python':sys.version,'network_denial':'socket.connect/connect_ex/getaddrinfo blocked; optional FFmpeg absent','source':str(source),'templates':results,'installed_api_parity':parity},indent=2),encoding='utf-8')
+    output.write_text(json.dumps({'version':importlib.metadata.version('aetherbio'),'python':sys.version,'network_denial':'socket.connect/connect_ex/getaddrinfo blocked; optional FFmpeg absent','source':str(source),'templates':results,'installed_api_parity':parity,'installed_help_verified':True},indent=2),encoding='utf-8')
 
 if __name__ == '__main__':
     main()

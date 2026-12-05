@@ -1,9 +1,11 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 [project]
 name = "aetherbio"
-version = "0.1.0.dev0"
+version = "1.0.0rc1"
+license = "Apache-2.0"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 description = "Local abstract systems biology model laboratory (development candidate)"
 requires-python = ">=3.11"
 dependencies = ["numpy>=1.26,<3", "scipy>=1.11,<2", "pydantic>=2.6,<3", "matplotlib>=3.8,<4", "fastapi>=0.110,<1", "uvicorn>=0.27,<1", "networkx>=3,<4", "psutil>=5.9,<8"]

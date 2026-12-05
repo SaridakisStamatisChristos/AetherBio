@@ -32,8 +32,10 @@ jobs:
       - run: python -m ruff check --select E9,F63,F7,F82 src tests scripts benchmarks
       - run: python -m mypy --check-untyped-defs --follow-imports=silent --ignore-missing-imports src/aetherbio/units.py src/aetherbio/errors.py src/aetherbio/sdk.py
       - run: >-
-          python -m pip wheel --wheel-dir wheelhouse --only-binary=:all: -c requirements/runtime.in .
+          python -m pip download --dest wheelhouse --only-binary=:all: --require-hashes -r "requirements/qualified/${{ runner.os == 'Windows' && 'windows' || 'linux' }}-py${{ matrix.python == '3.11' && '311' || '312' }}.txt"
+      - run: python -m pip wheel --no-deps --wheel-dir wheelhouse .
       - run: python scripts/lock_wheelhouse.py wheelhouse qualification-locks
+      - run: python scripts/verify_distribution.py wheelhouse qualification-locks/distribution-review.json
       - run: python -m venv clean
       - if: runner.os == 'Linux'
         run: |

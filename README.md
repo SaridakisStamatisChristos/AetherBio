@@ -1,6 +1,6 @@
 # AetherBio
 
-**Local mathematical systems-biology workstation — development candidate 0.1.0.dev0**
+**Local mathematical systems-biology workstation — release candidate 1.0.0rc1**
 
 > Synthetic mathematical predictions, not empirical biological observations, clinical forecasts or operational recommendations. No sequence design, biological engineering objectives, real pathogen calibration or wet-lab workflows.
 
@@ -27,6 +27,10 @@ flowchart LR
 | Regulation | Abstract Hill response and synchronous Boolean truth tables |
 | Compartments | Hypothetical, dimensionless aggregate teaching models |
 
+## License
+
+Original AetherBio code and authored examples: [Apache-2.0](LICENSE). Dependencies remain separately licensed; see [third-party notices](THIRD_PARTY_NOTICES.md).
+
 ## Start
 
 Python 3.11 or 3.12 is the intended initial qualification target. Installation needs wheels; the runtime needs no remote service.
@@ -48,4 +52,4 @@ aetherbio serve --workspace workspace --port 8772
 
 Visit `http://127.0.0.1:8772`. The editor saves immutable model revisions and executes actual SDK jobs; exported animation uses recorded observations, never inferred event timings. Optional FFmpeg and ffprobe are needed for MP4. The CLI `animate` command also supports numbered PNG frame directories.
 
-See the complete [master handoff](docs/AetherBio-Master-Implementation-Handoff.md), [implementation evidence](verification/release-AF.json), and [limitations](docs/limitations.md). **This is not a qualified v1.0 release.** The full A–F gate set remains open; G–L remain reserved for later expansion.
+See the complete [master handoff](docs/AetherBio-Master-Implementation-Handoff.md), [implementation evidence](verification/release-AF.json), and [limitations](docs/limitations.md). **This is not a qualified v1.0 release.** The A–F evidence ledger governs qualification; G–L remain reserved for later expansion.
