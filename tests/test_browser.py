@@ -32,24 +32,37 @@ def test_real_editor_roundtrip(tmp_path):
             page.locator('#network [data-state]').first.press('Enter');assert page.locator('#network [data-state]').first.get_attribute('aria-pressed')=='true'
             page.get_by_role('button',name='Toggle theme').click();assert page.locator('body').get_attribute('class')=='dark';page.get_by_role('button',name='Toggle theme').click()
             capture('reaction-edited')
+            # Invalid declared edits are never silently committed.
+            page.get_by_label('forward unit',exact=True).fill('kg');page.get_by_label('forward unit',exact=True).press('Tab');page.locator('#validate').click();page.wait_for_function("()=>/expected|unit/i.test(document.querySelector('#status').textContent)&&!document.querySelector('#status').textContent.includes('Validated')",timeout=15000)
+            page.locator('#undo').click();page.locator('#validate').click();page.locator('#status').get_by_text('Validated',exact=False).wait_for()
+            page.get_by_role('button',name='Delete species A',exact=True).click();page.locator('#validate').click();page.wait_for_function("()=>/unknown|dangling/i.test(document.querySelector('#status').textContent)",timeout=15000)
+            page.locator('#undo').click();page.locator('#validate').click();page.locator('#status').get_by_text('Validated',exact=False).wait_for()
+            page.get_by_role('button',name='Add channel',exact=True).click();page.locator('#validate').click();page.locator('#status').get_by_text('Validated',exact=False).wait_for();assert page.locator('#network [data-reaction]').count()==3
+            # Reopen the same persisted revision and exercise a real stale browser tab.
+            page.locator('#save').click();page.locator('#status').get_by_text('Saved immutable revision',exact=False).wait_for();saved=page.evaluate('()=>({id:project.project_id,rev:revision})');other=browser.new_page();other.goto(url);other.locator('#saved').get_by_role('button',name=saved['id'],exact=True).click();other.locator('#status').get_by_text('Validated',exact=False).wait_for();assert other.evaluate('()=>revision')==saved['rev']
+            page.get_by_label('Title',exact=True).fill('Revised transfer example');page.get_by_label('Title',exact=True).press('Tab');page.locator('#save').click();page.locator('#status').get_by_text('Saved immutable revision',exact=False).wait_for();assert page.evaluate('()=>revision')!=saved['rev']
+            other.get_by_label('Title',exact=True).fill('Stale edit');other.get_by_label('Title',exact=True).press('Tab');other.locator('#save').click();other.locator('#status').get_by_text('stale expected revision',exact=False).wait_for();other.close()
             def choose(name):
                 page.get_by_role('button',name=name,exact=True).click();page.locator('#status').get_by_text('Validated',exact=False).wait_for(timeout=30000)
             def run_model():
                 old=page.locator('#runlabel').text_content();page.locator('#run').click();page.wait_for_function("old=>document.querySelector('#runlabel').textContent.includes('succeeded') && document.querySelector('#runlabel').textContent!==old && !document.querySelector('#run').disabled",arg=old,timeout=60000)
             def plan_run(plan):
-                page.locator('#plan').fill(json.dumps(plan));page.locator('#runplan').click();page.wait_for_function("()=>!document.querySelector('#runplan').disabled && document.querySelector('#status').textContent.includes('succeeded') && document.querySelector('#cases button')",timeout=60000)
+                old=page.evaluate('()=>planId');page.locator('#plan').fill(json.dumps(plan));page.locator('#runplan').click();page.wait_for_function("old=>planId && planId!==old && !document.querySelector('#runplan').disabled && document.querySelector('#status').textContent.includes('succeeded') && document.querySelector('#cases button')",arg=old,timeout=60000)
             choose('stochastic decay');run_model();plan_run({'kind':'replicates','replicates':8,'seed':42});assert page.locator('#cases button').count()==8;assert page.locator('#ensemble polygon').count()>0;capture('stochastic-ensemble')
             choose('boolean clock');run_model();assert 'period' in page.locator('#diagnostics').text_content();capture('boolean-clock')
             choose('closed compartments');run_model();assert 'not empirical biological observations' in page.locator('.scope').text_content();capture('compartment-teaching')
             choose('logistic growth');run_model();plan_run({'kind':'sweep','axes':{'parameter:K':[5,10,20],'initial:N':[1,2,3,4]}});assert page.locator('#cases button').count()==12;capture('logistic-sweep')
             page.get_by_role('button',name='Evidence ZIP').click();link=page.get_by_role('link',name='Download NEUTRAL');link.wait_for(timeout=30000);response=page.request.get(url+link.get_attribute('href'));assert response.ok and response.body()[:2]==b'PK';capture('neutral-export')
+            if os.environ.get('AETHERBIO_REQUIRE_VIDEO')=='1':
+                page.locator('#fps').fill('4');page.locator('#duration').fill('1');page.locator('#animate').click();film=page.get_by_role('link',name='Download verified MP4');film.wait_for(timeout=60000);reply=page.request.get(url+film.get_attribute('href'));assert reply.ok and b'ftyp' in reply.body()[:20];capture('verified-film')
             # P05: actual rendered 256-state/512-channel model; frozen layout,
             # keyboard activation through the production handler, two painted frames.
-            raw=page.evaluate('()=>project');from aetherbio.cli import example
+            from aetherbio.cli import example
             raw=example('reversible-transfer').model_dump(by_alias=True);raw['project_id']='p05-browser-ring';raw['model']['species']=[{'id':f'S{i}','compartment':'well','initial':.1,'unit':'mol/L'} for i in range(256)];raw['model']['reactions']=[{'id':f'R{i}_{d}','reactants':{f'S{i}':1},'products':{f'S{(i+d)%256}':1},'rate':{'kind':'mass_action','k':.1,'unit':'s^-1'}} for i in range(256) for d in (-1,1)]
             page.locator('details').first.locator('summary').click();page.locator('#editor').fill(json.dumps(raw));page.locator('#apply').click();page.wait_for_function("()=>document.querySelectorAll('#network [data-state]').length===256 && document.querySelectorAll('#network [data-reaction]').length===512",timeout=60000)
             times=page.evaluate("""async()=>{const nodes=[...document.querySelectorAll('#network [data-state]')],r=[];for(let i=0;i<30;i++){const g=nodes[i],start=performance.now();g.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(g.getAttribute('aria-pressed')!=='true')throw Error('selection failed');r.push(performance.now()-start);}return r;}""")
             ordered=sorted(times);index=.95*(len(ordered)-1);p95=ordered[math.floor(index)]+(index%1)*(ordered[math.ceil(index)]-ordered[math.floor(index)])
+            print(f'P05 measured browser p95: {p95:.3f} ms (budget 150 ms)',flush=True)
             (path/'P05-browser.json').write_text(json.dumps({'workload':'256 states, 512 channels, frozen layout','browser':browser.version,'observations_ms':times,'p95_ms':p95,'budget_ms':150,'budget_met':p95<150,'method':'keyboard activation through production handler plus two requestAnimationFrame callbacks; linear p95'},indent=2),encoding='utf-8')
             (path/'manifest.json').write_text(json.dumps({'screenshots':manifest,'requests':requests,'page_errors':errors},indent=2),encoding='utf-8')
             assert not errors,errors;assert all(r.startswith(url) for r in requests),requests;browser.close()

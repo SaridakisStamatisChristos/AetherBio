@@ -30,6 +30,8 @@ def test_gallery_schema_and_scientific_exports(name,tmp_path):
     root=ET.parse(svg).getroot();text=' '.join(root.itertext());assert p.title in text and all(unit in text for unit in r.units)
     with Image.open(png) as im:assert im.size==(720,1280) and im.getbbox()
     packet=exchange(r,'neutral',tmp_path/'packet');out=open_exchange(packet);np.testing.assert_array_equal(out.states,r.states);assert out.ids==r.ids and out.units==r.units
+    schema_dir=Path(__file__).resolve().parents[1]/'schemas'
+    for spec,file in [('result-v1.json',packet/'run/result.json'),('exchange-v1.json',packet/'exchange.json')]:jsonschema.Draft202012Validator(json.loads((schema_dir/spec).read_text())).validate(json.loads(file.read_text()))
     # Standalone CSV/NPZ parsing, independent of the application's readers.
     import csv
     with (packet/'states.csv').open(newline='',encoding='utf-8') as f:rows=list(csv.DictReader(f))
@@ -131,3 +133,45 @@ def test_twenty_cli_validation_cases(tmp_path,capsys):
         else:
             with pytest.raises(ValueError):validate(raw)
             assert main(['validate',str(path)])==2;assert json.loads(capsys.readouterr().err)['exit_code']==2
+
+
+def test_published_schema_and_extreme_units():
+    published=json.loads((Path(__file__).resolve().parents[1]/'schemas/project-v1.json').read_text(encoding='utf-8'));assert published==Project.model_json_schema(by_alias=True)
+    with pytest.raises(ValueError):convert(1e308,'day','s')
+    with pytest.raises(ValueError):convert(5e-324,'s','day')
+    p=example('catalyst-incidence');before=p.model_dump_json(by_alias=True);c=compile_model(p.model);assert not c.initial.flags.writeable and not c.reactants.flags.writeable;assert p.model_dump_json(by_alias=True)==before
+
+
+def test_population_boundary_permutation_and_stability_adversary(monkeypatch):
+    from aetherbio.analysis import local_stability
+    p=edited(example('predator-prey'),lambda d:next(s for s in d['model']['states'] if s['id']=='y').update(initial=0.));r=simulate(p);assert r.status=='succeeded';np.testing.assert_array_equal(r.states[:,1],0)
+    q=edited(p,lambda d:(d['model']['states'].reverse(),d['model']['parameters'].reverse()));np.testing.assert_array_equal(r.states,simulate(q).states)
+    c=compile_model(example('logistic-growth').model);assert abs(local_stability(c,[0.])['jacobian'][0][0]-.5)<1e-6
+    with pytest.raises(ValueError):local_stability(c,[-1.])
+    monkeypatch.setattr(np.linalg,'eigvals',lambda _:np.array([np.inf]));
+    with pytest.raises(ValueError,match='nonfinite eigenvalue'):local_stability(c,[10.])
+
+
+def test_markov_reference_and_saturation_conservation():
+    from scipy.linalg import expm
+    p=edited(example('stochastic-transfer'),lambda d:d['experiment'].update(samples=2,t_end=2.));generator=np.array([[-.4,.1],[.4,-.1]]);expected=float((expm(generator*2)@np.array([1.,0.]))[0]);values=[]
+    for i in range(1600):
+        r=simulate(p,p.experiment.model_copy(update={'seed':19,'stream':[i]}));assert r.status=='succeeded';values.append(int(r.states[-1,0]))
+    assert abs(np.mean(values)-expected)<5*math.sqrt(expected*(1-expected)/len(values))
+    r=simulate(example('enzyme-saturation'));assert r.status=='succeeded' and r.diagnostics['scaled_total_drift']<1e-7
+    # Finite positive substrate and Km must not silently produce a zero rate via overflow.
+    raw=example('enzyme-saturation').model_dump(by_alias=True);rate=raw['model']['reactions'][0]['rate'];rate.update(km=1e308);p=Project.model_validate(raw);c=compile_model(p.model);y=np.full(len(c.ids),1e308);assert math.isclose(c.rates(y)[0],rate['vmax']/2,rel_tol=1e-14)
+
+
+def test_boolean_permutation_cap_and_compartment_limits():
+    p=example('boolean-clock');q=edited(p,lambda d:d['model']['nodes'].reverse());np.testing.assert_array_equal(simulate(p).states,simulate(q).states)
+    r=simulate(edited(p,lambda d:d['experiment'].update(event_cap=1)));assert r.status=='failed' and not r.diagnostics.get('cycle')
+    p=edited(example('latent-compartments'),lambda d:next(v for v in d['model']['parameters'] if v['id']=='sigma').update(value=0.));r=simulate(p);assert r.status=='succeeded' and r.diagnostics['idealized_threshold'] is None
+    I=r.ids.index('I');gamma=next(v.value for v in p.model.parameters if v.id=='gamma');np.testing.assert_allclose(r.states[:,I],r.states[0,I]*np.exp(-gamma*r.time),atol=1e-6)
+    p=edited(example('closed-compartments'),lambda d:(next(s for s in d['model']['states'] if s['id']=='I').update(initial=0.),next(s for s in d['model']['states'] if s['id']=='S').update(initial=1.)));r=simulate(p);np.testing.assert_array_equal(r.states[:,r.ids.index('I')],0)
+    with pytest.raises(ValueError):edited(p,lambda d:[s.update(initial=0.) for s in d['model']['states']])
+
+
+def test_failed_integration_cli_nonzero_and_fingerprint(tmp_path,capsys):
+    p=example('exponential-decay');p=edited(p,lambda d:d['experiment'].update(event_cap=1));path=tmp_path/'bad.json';path.write_text(p.model_dump_json(by_alias=True),encoding='utf-8');assert main(['run',str(path),'--out',str(tmp_path/'failed')])==4;out=open_result(tmp_path/'failed');assert out.status=='failed' and out.diagnostics.get('reason')
+    q=example('reversible-transfer');refined=edited(q,lambda d:d['experiment'].update(rtol=1e-10));assert scientific(q)[0]==scientific(refined)[0] and scientific(q)[1]!=scientific(refined)[1]

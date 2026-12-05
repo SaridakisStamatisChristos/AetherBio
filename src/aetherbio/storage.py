@@ -5,7 +5,8 @@ from pathlib import Path
 from contextlib import contextmanager
 import numpy as np
 import math
-from .schema import Project
+from .schema import Project, ResultMetadata, ExchangeMetadata
+from pydantic import ValidationError
 from .core import RunResult, compile_model, SCOPE
 
 from .errors import RevisionConflict, ArtifactCorrupt
@@ -124,6 +125,8 @@ def open_result(path)->RunResult:
         f=root/k
         if f.is_symlink() or not f.is_file() or f.stat().st_size>128_000_000 or file_hash(f)!=v:raise ArtifactCorrupt('artifact mismatch: '+k)
     p=load_project(root/'project.json');meta=read_json(root/'result.json');diag=read_json(root/'diagnostics.json');c=compile_model(p.model);mh,eh=scientific(p)
+    try:ResultMetadata.model_validate(meta)
+    except ValidationError as exc:raise ArtifactCorrupt('invalid result metadata schema') from exc
     if meta['schema']!='aetherbio.result/v1' or meta['project_revision']!=digest(p.model_dump(by_alias=True)) or meta['model_hash']!=mh or meta['experiment_hash']!=eh or tuple(meta['ids'])!=c.ids or tuple(meta['units'])!=c.units or meta['status'] not in ('succeeded','failed','cancelled'):raise ArtifactCorrupt('metadata mismatch')
     f=root/'arrays.npz'
     with zipfile.ZipFile(f) as z:
@@ -184,7 +187,7 @@ def exchange(result,target_format,destination):
     dst.mkdir(parents=True)
     try:
         write_result(result,dst/'run');exchange(result,'csv',dst/'states.csv');mh,eh=scientific(result.project)
-        payload={'schema':'bio.exchange/v1','producer':'AetherBio','source_model_hash':mh,'experiment_hash':eh,'units':dict(zip(result.ids,result.units)),'time_unit':result.diagnostics['time_unit'],'provenance':result.project.provenance.model_dump(),'assumptions':result.project.provenance.assumptions,'diagnostic_status':result.status,'method':result.project.experiment.method,'scope':SCOPE,'license':'synthetic model data; rights not independently attested','artifact_paths':['run/manifest.json','states.csv'],'array_descriptors':{'states':list(result.states.shape),'time':list(result.time.shape)},'native_compatibility':'UNVERIFIED'}
+        payload={'schema':'bio.exchange/v1','producer':'AetherBio','source_model_hash':mh,'experiment_hash':eh,'project_revision':digest(result.project.model_dump(by_alias=True)),'lossy_conversion':{'neutral':'none for stored run artifacts','states.csv':'state observations only; event history, rates and diagnostics require the run bundle'},'units':dict(zip(result.ids,result.units)),'time_unit':result.diagnostics['time_unit'],'provenance':result.project.provenance.model_dump(),'assumptions':result.project.provenance.assumptions,'diagnostic_status':result.status,'method':result.project.experiment.method,'scope':SCOPE,'license':'synthetic model data; rights not independently attested','artifact_paths':['run/manifest.json','states.csv'],'array_descriptors':{'states':list(result.states.shape),'time':list(result.time.shape)},'native_compatibility':'UNVERIFIED'}
         payload['artifact_hashes']={k:file_hash(dst/k) for k in payload['artifact_paths']};payload['content_sha256']=digest(payload);atomic(dst/'exchange.json',canonical(payload))
     except Exception:
         shutil.rmtree(dst);raise
@@ -193,12 +196,15 @@ def exchange(result,target_format,destination):
 
 def open_exchange(destination):
     """Verify neutral packet schema, hashes, artifact paths and contained run."""
-    root=Path(destination);data=read_json(root/'exchange.json');checksum=data.pop('content_sha256',None)
+    root=Path(destination);data=read_json(root/'exchange.json')
+    try:ExchangeMetadata.model_validate(data)
+    except ValidationError as exc:raise ArtifactCorrupt('invalid exchange metadata schema') from exc
+    checksum=data.pop('content_sha256',None)
     if data.get('schema')!='bio.exchange/v1' or checksum!=digest(data) or data.get('artifact_paths')!=['run/manifest.json','states.csv']:raise ArtifactCorrupt('invalid exchange schema or content hash')
     if set(data.get('artifact_hashes',{}))!=set(data['artifact_paths']):raise ArtifactCorrupt('invalid exchange artifact inventory')
     for key in data['artifact_paths']:
         target=root/key
         if any(p.is_symlink() for p in (target,target.parent,root)) or file_hash(target)!=data['artifact_hashes'][key]:raise ArtifactCorrupt('exchange artifact mismatch')
     run=open_result(root/'run');mh,eh=scientific(run.project)
-    if data['source_model_hash']!=mh or data['experiment_hash']!=eh or data['diagnostic_status']!=run.status or data['units']!=dict(zip(run.ids,run.units)):raise ArtifactCorrupt('exchange metadata mismatch')
+    if data['source_model_hash']!=mh or data['experiment_hash']!=eh or data.get('project_revision',digest(run.project.model_dump(by_alias=True)))!=digest(run.project.model_dump(by_alias=True)) or data['diagnostic_status']!=run.status or data['units']!=dict(zip(run.ids,run.units)):raise ArtifactCorrupt('exchange metadata mismatch')
     return run

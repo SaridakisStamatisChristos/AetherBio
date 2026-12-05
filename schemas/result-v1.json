@@ -1,0 +1,155 @@
+{
+  "$defs": {
+    "ArrayDescriptor": {
+      "additionalProperties": false,
+      "properties": {
+        "shape": {
+          "items": {
+            "maximum": 5000000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 1,
+          "title": "Shape",
+          "type": "array"
+        },
+        "dtype": {
+          "enum": [
+            "float64",
+            "int64"
+          ],
+          "title": "Dtype",
+          "type": "string"
+        }
+      },
+      "required": [
+        "shape",
+        "dtype"
+      ],
+      "title": "ArrayDescriptor",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "aetherbio.result/v1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "succeeded",
+        "failed",
+        "cancelled"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "project_revision": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Project Revision",
+      "type": "string"
+    },
+    "model_hash": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Model Hash",
+      "type": "string"
+    },
+    "experiment_hash": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Experiment Hash",
+      "type": "string"
+    },
+    "ids": {
+      "items": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+        "type": "string"
+      },
+      "maxItems": 256,
+      "minItems": 1,
+      "title": "Ids",
+      "type": "array"
+    },
+    "units": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 256,
+      "minItems": 1,
+      "title": "Units",
+      "type": "array"
+    },
+    "time_unit": {
+      "enum": [
+        "s",
+        "dimensionless"
+      ],
+      "title": "Time Unit",
+      "type": "string"
+    },
+    "scope": {
+      "title": "Scope",
+      "type": "string"
+    },
+    "arrays": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ArrayDescriptor"
+      },
+      "propertyNames": {
+        "enum": [
+          "time",
+          "states",
+          "rates"
+        ]
+      },
+      "title": "Arrays",
+      "type": "object"
+    },
+    "solver": {
+      "enum": [
+        "RK45",
+        "DOP853",
+        "Radau",
+        "BDF",
+        "SSA",
+        "boolean"
+      ],
+      "title": "Solver",
+      "type": "string"
+    },
+    "unit_registry": {
+      "const": "v1",
+      "title": "Unit Registry",
+      "type": "string"
+    },
+    "environment": {
+      "additionalProperties": true,
+      "title": "Environment",
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema",
+    "run_id",
+    "status",
+    "project_revision",
+    "model_hash",
+    "experiment_hash",
+    "ids",
+    "units",
+    "time_unit",
+    "scope",
+    "arrays",
+    "solver",
+    "unit_registry",
+    "environment"
+  ],
+  "title": "ResultMetadata",
+  "type": "object"
+}

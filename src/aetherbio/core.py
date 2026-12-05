@@ -93,7 +93,7 @@ def compile_model(m:Population|Network|Boolean)->CompiledModel:
                     padded=np.append(np.asarray(y,dtype=float),1.)
                     result=(coefficients*padded[first])*padded[second]
                     for j,i,km in sat:
-                        c=float(y[i]);result[j]=coefficients[j]*(c/(km+c))
+                        c=float(y[i]);ratio=(1/(1+km/c) if c>=km else (c/km)/(1+c/km));result[j]=coefficients[j]*ratio
             if not np.all(np.isfinite(result)) or (count and np.any(result<0)):raise FloatingPointError('invalid rate')
             return result
         def rhs(t,y): return S@rates(y)
@@ -179,12 +179,13 @@ def simulate(project:Project,config=None,cancellation=None)->RunResult:
                         total=float(c.initial.sum());drift=float(np.max(np.abs(yy.sum(axis=1)-total))/max(1.,abs(total)));diag['scaled_total_drift']=drift
                         if drift>1e-7:status='failed';diag['reason']='concentration conservation violation'
             if isinstance(m,Population) and m.family=='lotka_volterra' and np.all(yy>0):
-                q={a.id:a.value for a in m.parameters};x,z=yy.T;H=q['delta']*x-q['gamma']*np.log(x)+q['beta']*z-q['alpha']*np.log(z);diag['lv_first_integral_drift']=float(np.max(np.abs(H-H[0])))
-                if not np.isfinite(H).all():status='failed';diag['reason']='nonfinite first integral'
+                q={a.id:a.value for a in m.parameters};x,z=yy.T;H=q['delta']*x-q['gamma']*np.log(x)+q['beta']*z-q['alpha']*np.log(z);diag['lv_first_integral_drift']=float(np.max(np.abs(H-H[0]))) if np.isfinite(H).all() else None
+                if diag['lv_first_integral_drift'] is None or not math.isfinite(diag['lv_first_integral_drift']):diag['lv_first_integral_drift']=None;status='failed';diag['reason']='nonfinite first integral'
             if isinstance(m,Population) and m.family.endswith('_teaching'):
                 total=float(c.initial.sum()); drift=float(np.max(np.abs(yy.sum(axis=1)-total))/total); diag['population_drift']=drift
                 if drift>1e-7: status='failed'; diag['reason']='population conservation violation'
                 pp={a.id:a.value for a in m.parameters}; diag['idealized_threshold']=pp['beta']/pp['gamma'] if pp['gamma']>0 and pp.get('sigma',1)>0 else None
+                if diag['idealized_threshold'] is not None and not math.isfinite(diag['idealized_threshold']):diag['idealized_threshold']=None;diag['threshold_note']='outside finite numeric range'
                 diag['sampled_peak_I']=float(np.max(yy[:,-2]))
         return RunResult(p,c.ids,c.units,tt,yy,status,diag,tuple(events),rates)
     if cancelled(): return finish([],[],'cancelled')

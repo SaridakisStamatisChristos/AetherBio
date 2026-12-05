@@ -25,7 +25,9 @@ def local_stability(c, state, *, tolerance=1e-7):
             minus=y.copy();minus[i]-=step; J[:,i]=(c.rhs(0,plus)-c.rhs(0,minus))/(2*step)
         else: J[:,i]=(c.rhs(0,plus)-f)/step
     if not np.isfinite(J).all():raise ValueError('nonfinite Jacobian')
-    eig=np.linalg.eigvals(J); scale=max(1.,float(np.max(np.abs(eig),initial=0))); threshold=tolerance*scale
+    eig=np.linalg.eigvals(J)
+    if not np.isfinite(eig).all():raise ValueError('nonfinite eigenvalue')
+    scale=max(1.,float(np.max(np.abs(eig),initial=0))); threshold=tolerance*scale
     label='unstable' if np.any(eig.real>threshold) else 'locally_asymptotically_stable' if np.all(eig.real < -threshold) else 'inconclusive_or_neutral'
     return {'state':y.tolist(),'residual':residual,'classification':label,'jacobian':J.tolist(),'eigenvalues':[[float(v.real),float(v.imag)] for v in eig],'threshold':threshold,'steps':h.tolist()}
 
@@ -138,9 +140,28 @@ def run_plan(project:Project,plan:dict)->PlanResult:
             d=copy.deepcopy(raw);d['experiment'].update(cfg);cases.append((f'refine-{i:03d}',Project.model_validate(d)))
     else:raise ValueError('unsupported plan kind')
     from .core import time_grid
-    budget=sum(len(time_grid(p))*len(compile_model(p.model).ids) for _,p in cases)
+    budget=0
+    for _,p in cases:
+        c=compile_model(p.model);budget+=len(time_grid(p))*(len(c.ids)+len(c.reaction_ids))
     if budget>5_000_000:raise ValueError('plan output budget exceeded')
-    runs=tuple((i,simulate(p)) for i,p in cases);summary=summarize(runs) if kind=='replicates' else {'case_status':{i:r.status for i,r in runs},'counts':{s:sum(r.status==s for _,r in runs) for s in ('succeeded','failed','cancelled')}}
+    # The plan-wide event budget bounds the retained event ledger as well as arrays.
+    # Effective per-case caps are recorded in each immutable project; no omitted case.
+    from dataclasses import replace
+    event_budget=1_000_000;used_events=0;run_list=[]
+    for i,p in cases:
+        if p.experiment.method=='SSA':
+            remaining=event_budget-used_events
+            if remaining<=0:
+                r=simulate(p,cancellation=lambda:True);r=replace(r,status='failed',diagnostics={**r.diagnostics,'reason':'plan event budget exhausted before case'})
+            else:
+                cap=min(p.experiment.event_cap,remaining)
+                effective=p.model_copy(update={'experiment':p.experiment.model_copy(update={'event_cap':cap})})
+                r=simulate(effective);used_events+=len(r.events)
+                if r.status=='failed' and cap<p.experiment.event_cap and r.diagnostics.get('reason')=='event budget exhausted':r=replace(r,diagnostics={**r.diagnostics,'reason':'plan event budget exhausted within case'})
+        else:r=simulate(p)
+        run_list.append((i,r))
+    runs=tuple(run_list);summary=summarize(runs) if kind=='replicates' else {'case_status':{i:r.status for i,r in runs},'counts':{s:sum(r.status==s for _,r in runs) for s in ('succeeded','failed','cancelled')}}
+    summary['event_budget']=event_budget;summary['retained_events']=used_events
     if kind=='refinement':
         valid=[(i,r) for i,r in runs if r.status=='succeeded']
         if valid:

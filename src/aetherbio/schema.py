@@ -205,3 +205,48 @@ class Project(Strict):
             elif value is not None and type(value) not in (float,int,bool):raise ValueError('non-JSON metadata')
         inert(self.view);inert(self.extensions)
         return self
+
+# Artifact metadata is independently schema-publishable. Binary contents and
+# cross-artifact scientific consistency are verified in storage.open_result.
+Hash = Annotated[str, Field(pattern=r'^[a-f0-9]{64}$')]
+Terminal = Literal['succeeded','failed','cancelled']
+class ArrayDescriptor(Strict):
+    shape: list[Annotated[int,Field(ge=0,le=5_000_000)]] = Field(min_length=1,max_length=2)
+    dtype: Literal['float64','int64']
+
+class ResultMetadata(Strict):
+    schema_: Literal['aetherbio.result/v1']=Field(alias='schema')
+    run_id: str
+    status: Terminal
+    project_revision: Hash
+    model_hash: Hash
+    experiment_hash: Hash
+    ids: list[Token]=Field(min_length=1,max_length=256)
+    units: list[str]=Field(min_length=1,max_length=256)
+    time_unit: Literal['s','dimensionless']
+    scope: str
+    arrays: dict[Literal['time','states','rates'],ArrayDescriptor]
+    solver: Literal['RK45','DOP853','Radau','BDF','SSA','boolean']
+    unit_registry: Literal['v1']
+    environment: dict
+
+class ExchangeMetadata(Strict):
+    schema_: Literal['bio.exchange/v1']=Field(alias='schema')
+    producer: Literal['AetherBio']
+    source_model_hash: Hash
+    experiment_hash: Hash
+    project_revision: Hash|None=None  # earlier development packets remain readable
+    units: dict[Token,str]
+    time_unit: Literal['s','dimensionless']
+    provenance: Provenance
+    assumptions: list[str]
+    diagnostic_status: Terminal
+    method: Literal['RK45','DOP853','Radau','BDF','SSA','boolean']
+    scope: str
+    license: str
+    artifact_paths: list[str]
+    array_descriptors: dict[Literal['states','time'],list[int]]
+    native_compatibility: Literal['UNVERIFIED']
+    artifact_hashes: dict[str,Hash]
+    content_sha256: Hash
+    lossy_conversion: dict[str,str]|None=None
