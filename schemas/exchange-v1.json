@@ -1,0 +1,206 @@
+{
+  "$defs": {
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "origin": {
+          "const": "synthetic_teaching",
+          "title": "Origin",
+          "type": "string"
+        },
+        "assumptions": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "title": "Assumptions",
+          "type": "array"
+        },
+        "source_refs": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Source Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "origin",
+        "assumptions"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "bio.exchange/v1",
+      "title": "Schema",
+      "type": "string"
+    },
+    "producer": {
+      "const": "AetherBio",
+      "title": "Producer",
+      "type": "string"
+    },
+    "source_model_hash": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Source Model Hash",
+      "type": "string"
+    },
+    "experiment_hash": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Experiment Hash",
+      "type": "string"
+    },
+    "project_revision": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Project Revision"
+    },
+    "units": {
+      "patternProperties": {
+        "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$": {
+          "type": "string"
+        }
+      },
+      "title": "Units",
+      "type": "object"
+    },
+    "time_unit": {
+      "enum": [
+        "s",
+        "dimensionless"
+      ],
+      "title": "Time Unit",
+      "type": "string"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    },
+    "assumptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    },
+    "diagnostic_status": {
+      "enum": [
+        "succeeded",
+        "failed",
+        "cancelled"
+      ],
+      "title": "Diagnostic Status",
+      "type": "string"
+    },
+    "method": {
+      "enum": [
+        "RK45",
+        "DOP853",
+        "Radau",
+        "BDF",
+        "SSA",
+        "boolean"
+      ],
+      "title": "Method",
+      "type": "string"
+    },
+    "scope": {
+      "title": "Scope",
+      "type": "string"
+    },
+    "license": {
+      "title": "License",
+      "type": "string"
+    },
+    "artifact_paths": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Artifact Paths",
+      "type": "array"
+    },
+    "array_descriptors": {
+      "additionalProperties": {
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      },
+      "propertyNames": {
+        "enum": [
+          "states",
+          "time"
+        ]
+      },
+      "title": "Array Descriptors",
+      "type": "object"
+    },
+    "native_compatibility": {
+      "const": "UNVERIFIED",
+      "title": "Native Compatibility",
+      "type": "string"
+    },
+    "artifact_hashes": {
+      "additionalProperties": {
+        "pattern": "^[a-f0-9]{64}$",
+        "type": "string"
+      },
+      "title": "Artifact Hashes",
+      "type": "object"
+    },
+    "content_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Content Sha256",
+      "type": "string"
+    },
+    "lossy_conversion": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Lossy Conversion"
+    }
+  },
+  "required": [
+    "schema",
+    "producer",
+    "source_model_hash",
+    "experiment_hash",
+    "units",
+    "time_unit",
+    "provenance",
+    "assumptions",
+    "diagnostic_status",
+    "method",
+    "scope",
+    "license",
+    "artifact_paths",
+    "array_descriptors",
+    "native_compatibility",
+    "artifact_hashes",
+    "content_sha256"
+  ],
+  "title": "ExchangeMetadata",
+  "type": "object"
+}

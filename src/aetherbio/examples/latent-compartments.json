@@ -1,0 +1,71 @@
+{
+  "schema": "aetherbio.project/v1",
+  "project_id": "latent-compartments",
+  "title": "Latent Compartments",
+  "model": {
+    "family": "seir_teaching",
+    "time_unit": "dimensionless",
+    "states": [
+      {
+        "id": "S",
+        "initial": 0.98,
+        "unit": "dimensionless"
+      },
+      {
+        "id": "E",
+        "initial": 0.01,
+        "unit": "dimensionless"
+      },
+      {
+        "id": "I",
+        "initial": 0.01,
+        "unit": "dimensionless"
+      },
+      {
+        "id": "R",
+        "initial": 0.0,
+        "unit": "dimensionless"
+      }
+    ],
+    "parameters": [
+      {
+        "id": "beta",
+        "value": 0.3,
+        "unit": "dimensionless^-1"
+      },
+      {
+        "id": "gamma",
+        "value": 0.1,
+        "unit": "dimensionless^-1"
+      },
+      {
+        "id": "sigma",
+        "value": 0.2,
+        "unit": "dimensionless^-1"
+      }
+    ]
+  },
+  "experiment": {
+    "kind": "trajectory",
+    "method": "DOP853",
+    "t0": 0.0,
+    "t_end": 10.0,
+    "samples": 101
+  },
+  "provenance": {
+    "origin": "synthetic_teaching",
+    "assumptions": [
+      "Hypothetical mathematical system; no empirical biological inference",
+      "Fixed parameters and stated units"
+    ],
+    "source_refs": []
+  },
+  "view": {
+    "theme": "scientific-light",
+    "panels": [
+      "network",
+      "trajectory",
+      "diagnostics"
+    ]
+  }
+}

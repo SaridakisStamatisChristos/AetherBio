@@ -1,0 +1,754 @@
+{
+  "qualified": true,
+  "status": {
+    "A1": "VERIFIED",
+    "A2": "VERIFIED",
+    "A3": "VERIFIED",
+    "A4": "VERIFIED",
+    "A5": "VERIFIED",
+    "B1": "VERIFIED",
+    "B2": "VERIFIED",
+    "B3": "VERIFIED",
+    "B4": "VERIFIED",
+    "B5": "VERIFIED",
+    "C1": "VERIFIED",
+    "C2": "VERIFIED",
+    "C3": "VERIFIED",
+    "C4": "VERIFIED",
+    "C5": "VERIFIED",
+    "D1": "VERIFIED",
+    "D2": "VERIFIED",
+    "D3": "VERIFIED",
+    "D4": "VERIFIED",
+    "D5": "VERIFIED",
+    "E1": "VERIFIED",
+    "E2": "VERIFIED",
+    "E3": "VERIFIED",
+    "E4": "VERIFIED",
+    "E5": "VERIFIED",
+    "F1": "VERIFIED",
+    "F2": "VERIFIED",
+    "F3": "VERIFIED",
+    "F4": "VERIFIED",
+    "F5": "VERIFIED"
+  },
+  "source_sha256": {
+    "src/aetherbio/__init__.py": "043b3c480d0208d1523747d4bd976ee59adfd889c7cf373f7e67fed1f3593c20",
+    "src/aetherbio/analysis.py": "a104d10f3cc27bcc8e1b42094d0df85d7509be911d697be693f54b1aeed2d12f",
+    "src/aetherbio/cli.py": "f2e19b33fec449f2c7037d8f7c97c0415535a7a21c0c0fb4102dee9df43485d5",
+    "src/aetherbio/core.py": "4e8d328f90b8a606264a8f5f0f3f0690045ef10c02c621332e3776c2211abdcc",
+    "src/aetherbio/errors.py": "5d4acaf72a050f8696cc6eb69f650b0191cd864ebc2c2f0cac25af3ca30abbc6",
+    "src/aetherbio/examples/boolean-clock.json": "8d3ac488af1cc4eee37ddf283c9254bf9df4bd6de6698d18605da5982c156c47",
+    "src/aetherbio/examples/catalyst-incidence.json": "4154a1734b205c9ff8cb61cce3e509f56217aac6ac0c99b4490efe2499cef27c",
+    "src/aetherbio/examples/closed-compartments.json": "c3cdc8ed3b2209ea2948d0a165df016423466f7c09cef5010cc8419a6f44180c",
+    "src/aetherbio/examples/competition.json": "fc6e9597261b5feeefb26f30e9df1fc0ebe485b17aa38102d2f0a326149437b0",
+    "src/aetherbio/examples/enzyme-saturation.json": "ed880ce94a46782aa0a1275ba85907c951d8bbdc42f3fbcd750a6cd16d938e67",
+    "src/aetherbio/examples/exponential-decay.json": "7c49cdd1408bdafe8fa6d755f4b7d4200a7db38b3b5ba00f48081d5222e8c4f4",
+    "src/aetherbio/examples/latent-compartments.json": "aa7f4bdd4bc6f956ca5abb7c336d2145d2e94a65ac36bcbc0ca0c235cbe10799",
+    "src/aetherbio/examples/logistic-growth.json": "d13cf523963badf0e584f96d129204f2636fa9e21ccf131ac1ffd8997247bb6e",
+    "src/aetherbio/examples/logistic-prey.json": "9371305cd7eed7b5bb187249452d9ded35406165bbf27060c2a0276939147b34",
+    "src/aetherbio/examples/negative-feedback.json": "238ac27e27deb768e4ba0720541c516223d4a71e70b324dbce71615a574d1185",
+    "src/aetherbio/examples/open-network.json": "84dd00befb0860df327fc7f3013d322ea2649d9d6859fd953e206e72f077abaa",
+    "src/aetherbio/examples/predator-prey.json": "83c27a20528f8946737dec2e8dbc32e537cc8142dcdbffe1feeb773494f75e6b",
+    "src/aetherbio/examples/reversible-transfer.json": "12362551e6848d8118f9d946e49da9d329ef5836e90736fc0616402976042466",
+    "src/aetherbio/examples/solver-tolerance.json": "033e065f2f9ba74a9f8f74740e2d6c47d06165debe30fd0d6d3ceb46d7907dcd",
+    "src/aetherbio/examples/stochastic-decay.json": "290b1dae8683e4fe3c15c961f8bc7283afbc0ccf664f2efeeb6df227587c7bc5",
+    "src/aetherbio/examples/stochastic-transfer.json": "916b27bb8c30312930e61557a02a5e7caa66fb8bc78ea290cb903cd2763a8558",
+    "src/aetherbio/examples/sweep-and-compare.json": "de295b4a6855f0f110c8e77934085f78a93e93e875bbf07ec05f615a7e7d8196",
+    "src/aetherbio/render.py": "7d574d88fe2ed5ebf4b6dd5797050f14712a4852406671e7afe9159a4b7a3581",
+    "src/aetherbio/schema.py": "6dd172774d4a65050261fd55055d4f108537b3588d8f6330248e1a1df6b056d9",
+    "src/aetherbio/sdk.py": "de4b1d2fe503079271bfd12148de4872e11242d7af24956027b113c37f3666d6",
+    "src/aetherbio/storage.py": "d2b3fb12d0d9bf1299919e403409c7165648f11f3c90ac7fca646723641cadfc",
+    "src/aetherbio/studio/__init__.py": "a80e5fd098c41331fdd2c82ba1ac77ec903c814a0e1a8aa3042210dea11acb52",
+    "src/aetherbio/studio/api.py": "fecacc37148b89bdc5fbc707b4fb57b1833cc74ab97bf7fb0d9e1d58cda8fa61",
+    "src/aetherbio/studio/jobs.py": "e59afeca1074c0ac6e0623f0b0eef4898251f2f64202e70e72dd74d8aa1a7ef5",
+    "src/aetherbio/studio/static/app.js": "185d75a9d916942c318e56b814ef7c0705807efa36d480a920ce7e073afca902",
+    "src/aetherbio/studio/static/index.html": "5ed0d805a42bcc8b2a66eb5dfeea839d5ab6b8264e96662138fa9a5ce88d2ead",
+    "src/aetherbio/studio/static/style.css": "70a48eb99bcd14df3dae9b2fbf19461486da09c9264f0e4455254bea7cc52a00",
+    "src/aetherbio/units.py": "8af702a8deb4727593e390b9fa85c31f2e2584c33dfd68af3eb4b49df5b9209d",
+    "tests/test_adversarial.py": "ce8cb21558ccfb521f3f8319bd03cc38effaf99a23e65cfc258640e31a648a5a",
+    "tests/test_browser.py": "9f80bc415fdfc762bcfc9c3eeb3fe44313df596a43b94d12d0f4c6af82e88585",
+    "tests/test_closure.py": "c8454a33225479893493d65b17c960639a50dbb7894c2583bc5cff55688bb7e1",
+    "tests/test_hardening.py": "9a3f814faffb8cedbf74dddcf4516e61e57d14ded1afbfab5f182c7cd1c7ba24",
+    "tests/test_integration.py": "3d5bc177cd2cb770606958b4c69202f123309efa6980c45f905c58317979c980",
+    "tests/test_packaging.py": "aa63142016d33a2085984b6edc95bc45408dbeeedcc7f817a77083657e5fcf53",
+    "tests/test_properties.py": "628b215280d4b71764497902a67779f12f79e02d5dc10e86038104623a2dfc9d",
+    "tests/test_reference.py": "8d93d04948adada8bf181b3222f050c1b82190ed7b7a3c16556ebddd29de949e",
+    "scripts/aetherbio.ps1": "aff7ff3f341943ca1db67bd5b868bc2be870149faeee9b9e38e80dc5ed2862ed",
+    "scripts/aetherbio.sh": "4e142dad148f147506cca6a404362fa427ccd327e3714a8485fdd22496a76b46",
+    "scripts/install.ps1": "b8315e2e13ee01f965d6225ab95c1cce568927f0063febe5dd5977e52ff6da32",
+    "scripts/install.sh": "19a91e8d7570839d75fcbbeb18a53e76fc6af71bc75304fde58bf5819cfa4962",
+    "scripts/lock_wheelhouse.py": "10a6d1dfd8fe73691a074ec081674e0e7312cf40b595fc14b1d588ccde001c3b",
+    "scripts/verify_installed.py": "620ca9fc4b0aeaad3d86d36e5cabe90b564cd81577cdd20d3682c6214afbc71d",
+    "scripts/verify_installers.py": "43d508601567ca8b0daf0245d596d0bdb5b29a953947e514f34f50bfea420612",
+    "benchmarks/plans/core.json": "24b2990608b374106f27d047de43371d031fa8d691881b659f29b9a6526818b0",
+    "benchmarks/run.py": "7aa6226cfbc72575cd59af24d2db506e71e88e49aa31d95bac5639a8d290baf6",
+    "schemas/exchange-v1.json": "c687b6c416066b201bc643e622815227f7c6fa2d5e9a22d854e873cb49c72641",
+    "schemas/project-v1.json": "e8373fbdc59e68811b9d89f3ff3ebae51ef4e21f2451d25ee7605a766312f531",
+    "schemas/result-v1.json": "6204cdc0e9c592de3344f23f77d096243511d131ba4b94310916c34ed627bbfa",
+    ".github/workflows/ci.yml": "1fb36484f232e18c92546e676f90fe99f9de3b0d5d98cfb527f773bdfa73a4ec",
+    ".github/workflows/release.yml": "c0a985d24c56e3ccd8dc86e6587f19be2a57388af193d6aa4ea3f9a26cc9ab2c",
+    "requirements/qualified/linux-py312.txt": "ad4def1910bff77c86fd965584f0a569e80758635566699884149041f7620640",
+    "requirements/qualified/windows-py312.txt": "3427e9356dad95125dd5d780b16b75fdfb9d59eeb8147dfc96b07267d6a979d9",
+    "requirements/qualified/linux-py311.txt": "63d5f0bd605b9857163afb3f701f5d5289f6929f9c97b509d2799b812c73f0d9",
+    "requirements/qualified/windows-py311.txt": "50bb550f2852d5526e0efb4742c09e0b3a9cac73639defdd840e16e3526a7717",
+    "scripts/verify_distribution.py": "25f88f41a4fafed4940d9c536ee04813f0715107e2544f70a4105ba16918493a",
+    "tests/test_final_acceptance.py": "dd4ee8731bbfa28639ecc53355f078bfd22c7aed9ed3848ca94b627ecbc344f0",
+    "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "THIRD_PARTY_NOTICES.md": "90077e3a3ecd0c531a0e5dc4d5858abaf15bfc644b2a84447012ce48dad5e378",
+    "pyproject.toml": "e3ac2e344048c870e531e40e83e1a05b93aae2307fd0af456d266f9a5b7eb06a",
+    "requirements/runtime.in": "0968fbec38c47c5adf460888ea37ccbf79d638df342cae3a91ba25e929010442",
+    "verification/dependency-review.json": "10cdc9a4b1ed0480d2ced29b740938a932eb7d741c629c2456f23b85cb9449bf"
+  },
+  "local_evidence": {
+    "command": "PYTHONPATH=src pytest -q -m 'not browser and not media' -k 'not test_movie'",
+    "passed": 274,
+    "skipped": 1,
+    "deselected": 3,
+    "seconds": 15.68,
+    "limitation": "Hypothesis unavailable locally; Chromium navigation blocked by administrator; native CI required. Static checker dependencies are CI-only in this environment.",
+    "installed_api_parity": {
+      "template": "reversible-transfer",
+      "pages": 6,
+      "rows": 101,
+      "revision": "93932683d3a25ee08db2d1b4721b9a81684b1b01a9b52db0fea3895db78350e9",
+      "model_hash": "3f652d12fbabacceadb42c067be5679075d1bf93097d0acfb690ce507b362533",
+      "exact_arrays": true
+    },
+    "installed_examples": 17,
+    "installed_environment": "Python 3.13 installed wheel using local shared dependencies, not native clean 3.11/3.12 qualification",
+    "benchmark_phase_fixture": {
+      "phase_timings": [
+        {
+          "id": "P01",
+          "trials": [
+            {
+              "standalone_compile_seconds": 0.00012369599971862044,
+              "simulate_including_compile_seconds": 0.010153846999855887,
+              "serialize_seconds": 0.013373098000556638,
+              "validated_read_seconds": 0.0021445350002977648,
+              "bundle_bytes": 36090
+            },
+            {
+              "standalone_compile_seconds": 0.00010930499956884887,
+              "simulate_including_compile_seconds": 0.010254749000523589,
+              "serialize_seconds": 0.010389903000032064,
+              "validated_read_seconds": 0.0017145159999927273,
+              "bundle_bytes": 36090
+            },
+            {
+              "standalone_compile_seconds": 0.0001284139998460887,
+              "simulate_including_compile_seconds": 0.010295370999301667,
+              "serialize_seconds": 0.010555262000707444,
+              "validated_read_seconds": 0.0016865240004335647,
+              "bundle_bytes": 36090
+            },
+            {
+              "standalone_compile_seconds": 0.00010657000075298129,
+              "simulate_including_compile_seconds": 0.010178113000620215,
+              "serialize_seconds": 0.010210151999672235,
+              "validated_read_seconds": 0.0019894010001735296,
+              "bundle_bytes": 36090
+            },
+            {
+              "standalone_compile_seconds": 0.00021189000017329818,
+              "simulate_including_compile_seconds": 0.010323674000574101,
+              "serialize_seconds": 0.009591959999852406,
+              "validated_read_seconds": 0.001619393000510172,
+              "bundle_bytes": 36090
+            }
+          ]
+        },
+        {
+          "id": "P02",
+          "trials": [
+            {
+              "standalone_compile_seconds": 0.0025280630006818683,
+              "simulate_including_compile_seconds": 0.021416887000668794,
+              "serialize_seconds": 0.0509843190002357,
+              "validated_read_seconds": 0.013631372999952873,
+              "bundle_bytes": 491850
+            },
+            {
+              "standalone_compile_seconds": 0.0022603699999308446,
+              "simulate_including_compile_seconds": 0.01993095599937078,
+              "serialize_seconds": 0.06429003999983252,
+              "validated_read_seconds": 0.010927443999207753,
+              "bundle_bytes": 491850
+            },
+            {
+              "standalone_compile_seconds": 0.0023627640002814587,
+              "simulate_including_compile_seconds": 0.01945486700060428,
+              "serialize_seconds": 0.08091791300012119,
+              "validated_read_seconds": 0.013930414000242308,
+              "bundle_bytes": 491850
+            },
+            {
+              "standalone_compile_seconds": 0.003350013000272156,
+              "simulate_including_compile_seconds": 0.03608300100040651,
+              "serialize_seconds": 0.05020014599995193,
+              "validated_read_seconds": 0.013573985999755678,
+              "bundle_bytes": 491850
+            },
+            {
+              "standalone_compile_seconds": 0.003117161999398377,
+              "simulate_including_compile_seconds": 0.03862050800034922,
+              "serialize_seconds": 0.05354690399963147,
+              "validated_read_seconds": 0.026739906999864615,
+              "bundle_bytes": 491850
+            }
+          ]
+        }
+      ],
+      "scope": "synthetic benign math only; peak process and child RSS sampled at 5ms, may miss brief spikes; five warm observations, linear quantile",
+      "cold_start": {
+        "cold_import_seconds": 0.3516433129998404,
+        "cold_process_seconds": 1.2145872589999271
+      },
+      "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+      "cpu": "AMD EPYC 9V74 80-Core Processor",
+      "logical_cpus": 5,
+      "physical_cpus": 5,
+      "ram_bytes": 6236819456,
+      "python": "3.13.5 (main, Jul 15 2026, 20:25:40) [GCC 14.2.0]",
+      "numpy": "2.3.5",
+      "scipy": "1.17.0",
+      "blas": {
+        "Compilers": {
+          "c": {
+            "name": "gcc",
+            "linker": "ld.bfd",
+            "version": "14.2.1",
+            "commands": "cc"
+          },
+          "cython": {
+            "name": "cython",
+            "linker": "cython",
+            "version": "3.2.1",
+            "commands": "cython"
+          },
+          "c++": {
+            "name": "gcc",
+            "linker": "ld.bfd",
+            "version": "14.2.1",
+            "commands": "c++"
+          }
+        },
+        "Machine Information": {
+          "host": {
+            "cpu": "x86_64",
+            "family": "x86_64",
+            "endian": "little",
+            "system": "linux"
+          },
+          "build": {
+            "cpu": "x86_64",
+            "family": "x86_64",
+            "endian": "little",
+            "system": "linux"
+          }
+        },
+        "Build Dependencies": {
+          "blas": {
+            "name": "scipy-openblas",
+            "found": true,
+            "version": "0.3.30",
+            "detection method": "pkgconfig",
+            "include directory": "/opt/_internal/cpython-3.13.8/lib/python3.13/site-packages/scipy_openblas64/include",
+            "lib directory": "/opt/_internal/cpython-3.13.8/lib/python3.13/site-packages/scipy_openblas64/lib",
+            "openblas configuration": "OpenBLAS 0.3.30  USE64BITINT DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=64",
+            "pc file directory": "/project/.openblas"
+          },
+          "lapack": {
+            "name": "scipy-openblas",
+            "found": true,
+            "version": "0.3.30",
+            "detection method": "pkgconfig",
+            "include directory": "/opt/_internal/cpython-3.13.8/lib/python3.13/site-packages/scipy_openblas64/include",
+            "lib directory": "/opt/_internal/cpython-3.13.8/lib/python3.13/site-packages/scipy_openblas64/lib",
+            "openblas configuration": "OpenBLAS 0.3.30  USE64BITINT DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=64",
+            "pc file directory": "/project/.openblas"
+          }
+        },
+        "Python Information": {
+          "path": "/tmp/build-env-w_be3r90/bin/python",
+          "version": "3.13"
+        },
+        "SIMD Extensions": {
+          "baseline": [
+            "SSE",
+            "SSE2",
+            "SSE3"
+          ],
+          "found": [
+            "SSSE3",
+            "SSE41",
+            "POPCNT",
+            "SSE42",
+            "AVX",
+            "F16C",
+            "FMA3",
+            "AVX2",
+            "AVX512F",
+            "AVX512CD",
+            "AVX512_SKX",
+            "AVX512_CLX",
+            "AVX512_CNL",
+            "AVX512_ICL"
+          ],
+          "not found": [
+            "AVX512_KNL",
+            "AVX512_KNM",
+            "AVX512_SPR"
+          ]
+        }
+      },
+      "threads": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1"
+      },
+      "workloads": [
+        {
+          "id": "P01",
+          "cold_trial": {
+            "seconds": 0.012994511999750102,
+            "baseline_rss_bytes": 133476352,
+            "peak_sampled_rss_bytes": 133566464,
+            "incremental_rss_bytes": 90112,
+            "max_final_absolute_error": 1.2918754954682754e-10,
+            "samples": 1001,
+            "states": 2,
+            "output_bytes": 24024,
+            "process_elapsed_seconds": 1.2818031699998755
+          },
+          "warmup": {
+            "seconds": 0.012366665000627108,
+            "baseline_rss_bytes": 133607424,
+            "peak_sampled_rss_bytes": 133689344,
+            "incremental_rss_bytes": 81920,
+            "max_final_absolute_error": 1.2918754954682754e-10,
+            "samples": 1001,
+            "states": 2,
+            "output_bytes": 24024
+          },
+          "trials": [
+            {
+              "seconds": 0.012081986000339384,
+              "baseline_rss_bytes": 133689344,
+              "peak_sampled_rss_bytes": 133693440,
+              "incremental_rss_bytes": 4096,
+              "max_final_absolute_error": 1.2918754954682754e-10,
+              "samples": 1001,
+              "states": 2,
+              "output_bytes": 24024
+            },
+            {
+              "seconds": 0.014069394000216562,
+              "baseline_rss_bytes": 133689344,
+              "peak_sampled_rss_bytes": 133693440,
+              "incremental_rss_bytes": 4096,
+              "max_final_absolute_error": 1.2918754954682754e-10,
+              "samples": 1001,
+              "states": 2,
+              "output_bytes": 24024
+            },
+            {
+              "seconds": 0.017828639000072144,
+              "baseline_rss_bytes": 133689344,
+              "peak_sampled_rss_bytes": 133693440,
+              "incremental_rss_bytes": 4096,
+              "max_final_absolute_error": 1.2918754954682754e-10,
+              "samples": 1001,
+              "states": 2,
+              "output_bytes": 24024
+            },
+            {
+              "seconds": 0.011363702000380727,
+              "baseline_rss_bytes": 133689344,
+              "peak_sampled_rss_bytes": 133693440,
+              "incremental_rss_bytes": 4096,
+              "max_final_absolute_error": 1.2918754954682754e-10,
+              "samples": 1001,
+              "states": 2,
+              "output_bytes": 24024
+            },
+            {
+              "seconds": 0.010607010000057926,
+              "baseline_rss_bytes": 133689344,
+              "peak_sampled_rss_bytes": 133693440,
+              "incremental_rss_bytes": 4096,
+              "max_final_absolute_error": 1.2918754954682754e-10,
+              "samples": 1001,
+              "states": 2,
+              "output_bytes": 24024
+            }
+          ],
+          "warm_median_seconds": 0.012081986000339384,
+          "warm_range_seconds": [
+            0.010607010000057926,
+            0.017828639000072144
+          ],
+          "warm_p95_seconds": 0.017076790000101028,
+          "budget_seconds": 0.25,
+          "budget_incremental_rss_mb": 64,
+          "budget_met": true
+        }
+      ]
+    }
+  },
+  "open": [],
+  "prior_scoped_ci": {
+    "commit": "7bb495a0f7c3c5d3bb08931653889035c62773d5",
+    "run": 47578241989,
+    "core": "Ruff passed; mypy failed on optional Unit variable reuse; repaired with explicit narrowed name; two conversion regressions passed locally",
+    "browser": "PASSED 1 test in 28.63s; P05 p95 33.5ms; artifact 15956898257 visually reviewed; old ensemble across model family switch found and removed; requalification pending."
+  },
+  "previous_local_evidence": {
+    "command": "PYTHONPATH=src pytest -q -m 'not browser and not media' -k 'not test_movie'",
+    "passed": 234,
+    "skipped": 1,
+    "deselected": 3,
+    "seconds": 12.75,
+    "limitation": "Hypothesis unavailable locally; Chromium navigation blocked by administrator; native CI required. Static checker dependencies are CI-only in this environment.",
+    "installed_api_parity": {
+      "template": "reversible-transfer",
+      "pages": 6,
+      "rows": 101,
+      "revision": "93932683d3a25ee08db2d1b4721b9a81684b1b01a9b52db0fea3895db78350e9",
+      "model_hash": "3f652d12fbabacceadb42c067be5679075d1bf93097d0acfb690ce507b362533",
+      "exact_arrays": true
+    },
+    "installed_examples": 17,
+    "installed_environment": "Python 3.13 installed wheel using local shared dependencies, not native clean 3.11/3.12 qualification"
+  },
+  "ci_action_pins": {
+    "checkout": "11d5960a326750d5838078e36cf38b85af677262",
+    "setup-python": "a26af69be951a213d495a4c3e4e4022e16d87065",
+    "upload-artifact": "ea165f8d65b6e75b540449e92b4886f43607fa02",
+    "resolved_in_run": 47578241989
+  },
+  "integrated_evidence": {
+    "source_revision": "27f42b68859639536852a613ea41bb1d0007f93a",
+    "version": "1.0.0rc1",
+    "scoped_run": 47582453762,
+    "integrated_run": 47582515600,
+    "scoped_core": {
+      "passed": 304,
+      "deselected_media": 2,
+      "warning": 1,
+      "skipped": 0,
+      "static_checks": "passed"
+    },
+    "scoped_browser": {
+      "passed": 1,
+      "artifact": 15958219906,
+      "p95_ms": 33.73,
+      "manifest_hashes_verified": true,
+      "visual_contact_sheet_inspected": true
+    },
+    "native": {
+      "ubuntu311": {
+        "job": 145870011978,
+        "artifact": 15958434083,
+        "passed": 305,
+        "wheel_sha256": "14fcaa6d4af1010bb911d9870cb1f82d382741c9beb084cbd95f97613a6739f1",
+        "browser_p95_ms": 33.5,
+        "artifact_sha256": "2b367adc833c405a604d92bd6d5befc82dbd2e5a86eba74c32c3490c4933df11",
+        "deselected_media": 2,
+        "skipped": 0,
+        "installed_templates": 17,
+        "installed_help_verified": true,
+        "exact_installed_api_parity": true,
+        "python_socket_denial": true,
+        "reviewed_runtime_wheels": 27,
+        "application_license": "Apache-2.0",
+        "wheel_and_asset_bytes_verified": true,
+        "screenshot_manifest_verified": true
+      },
+      "ubuntu312": {
+        "job": 145870011963,
+        "artifact": 15959715428,
+        "passed": 305,
+        "wheel_sha256": "b1148fee4bc280bb8a55cc32ce0b3958c5a7512f1f719ca9b8db0f66c246f5cb",
+        "browser_p95_ms": 33.40000000002328,
+        "artifact_sha256": "2de2cc49acac9f408e3ece6835006357dfd4941c5dddf2c46eb4e6ea95579e2d",
+        "deselected_media": 2,
+        "skipped": 0,
+        "installed_templates": 17,
+        "installed_help_verified": true,
+        "exact_installed_api_parity": true,
+        "python_socket_denial": true,
+        "reviewed_runtime_wheels": 27,
+        "application_license": "Apache-2.0",
+        "wheel_and_asset_bytes_verified": true,
+        "screenshot_manifest_verified": true
+      },
+      "windows311": {
+        "job": 145870012034,
+        "artifact": 15958942082,
+        "passed": 305,
+        "wheel_sha256": "67bf212f2ea5785fe7173661ab7bbd21602f1eb79e94b0c53981688f3c2b708a",
+        "browser_p95_ms": 34.26500000002852,
+        "artifact_sha256": "deacbab105780d0f31ec38eda85a15b57796ba52ca354a8186f97bf83eba2672",
+        "deselected_media": 2,
+        "skipped": 0,
+        "installed_templates": 17,
+        "installed_help_verified": true,
+        "exact_installed_api_parity": true,
+        "python_socket_denial": true,
+        "reviewed_runtime_wheels": 27,
+        "application_license": "Apache-2.0",
+        "wheel_and_asset_bytes_verified": true,
+        "screenshot_manifest_verified": true
+      },
+      "windows312": {
+        "job": 145870011923,
+        "artifact": 15959665568,
+        "passed": 305,
+        "wheel_sha256": "5c43456edf90da0241daa5b595e1efe52b11b23ba09e2cb77b6f8ffdee5a3969",
+        "browser_p95_ms": 34.51999999998515,
+        "artifact_sha256": "bd07f342abf599d550cc4219406cd8e40202e3ebb730c52c58c78d0f106e1885",
+        "deselected_media": 2,
+        "skipped": 0,
+        "installed_templates": 17,
+        "installed_help_verified": true,
+        "exact_installed_api_parity": true,
+        "python_socket_denial": true,
+        "reviewed_runtime_wheels": 27,
+        "application_license": "Apache-2.0",
+        "wheel_and_asset_bytes_verified": true,
+        "screenshot_manifest_verified": true
+      }
+    },
+    "media": {
+      "job": 145870011698,
+      "artifact": 15959720574,
+      "passed": 2,
+      "browser_passed": 1,
+      "frames": 300,
+      "screenshots": 7,
+      "screenshot_manifest_verified": true,
+      "page_errors": 0
+    },
+    "performance": {
+      "record": "verification/performance.json",
+      "all_budgets_met": true,
+      "artifact": 15959720574
+    },
+    "license": {
+      "application": "Apache-2.0",
+      "owner_approved": true,
+      "policy": "First-party source and application wheel only; no third-party wheelhouse, native binaries, FFmpeg or fonts redistributed",
+      "review": "verification/dependency-review.json"
+    },
+    "qualification": "QUALIFIED_RC_FOR_DECLARED_A_F_SCOPE",
+    "limitations": [
+      "Python-level socket denial, not OS firewall certification.",
+      "Synthetic mathematical models only, not biological or clinical validation.",
+      "Native external consumer adapters and G–L remain unqualified.",
+      "No blanket upstream redistribution clearance; any bundled third-party distribution requires separate review.",
+      "No automatic merge, tag or publication."
+    ]
+  },
+  "prior_integrated_evidence": {
+    "source_revision": "68da9906c520d149a50f6ea1cb48156e79bae6e3",
+    "scoped_run": 47578851009,
+    "integrated_run": 47578907097,
+    "scoped_core": {
+      "passed": 275,
+      "deselected": 2,
+      "warning": 1
+    },
+    "native": {
+      "ubuntu311": {
+        "job": 145858597734,
+        "artifact": 15956984306,
+        "passed": 276
+      },
+      "ubuntu312": {
+        "job": 145858597961,
+        "artifact": 15957905090,
+        "passed": 276
+      },
+      "windows311": {
+        "job": 145858597951,
+        "artifact": 15956974522,
+        "passed": 276
+      },
+      "windows312": {
+        "job": 145858598018,
+        "artifact": 15957393381,
+        "passed": 276
+      },
+      "all_success": true,
+      "deselected_media_per_lane": 2,
+      "skipped": 0,
+      "all_installed_templates": 17,
+      "offline_socket_denial": true,
+      "exact_installed_api_parity": true,
+      "application_wheel_hash_verified": true,
+      "all_screenshot_manifest_hashes_verified": true
+    },
+    "media": {
+      "job": 145858598012,
+      "artifact": 15957851004,
+      "passed": 2,
+      "browser_passed": 1,
+      "frames": 300,
+      "screenshots": 7,
+      "screenshot_hashes_verified": true,
+      "page_errors": 0
+    },
+    "performance": {
+      "host": "AMD EPYC 7763; 4 logical, 2 physical CPUs; 16759431168 bytes RAM; one BLAS thread",
+      "five_warm_trials": true,
+      "cold_per_workload": true,
+      "all_budgets_met": true,
+      "warm_median_seconds": {
+        "P01": 0.018691637000017636,
+        "P02": 0.03692698800000471,
+        "P03": 1.5835789729999874,
+        "P04": 0.10732566800004406,
+        "P06": 0.39747856899998624,
+        "P07": 29.742892717000018
+      },
+      "P05": {
+        "observations": 30,
+        "p95_ms": 33.5,
+        "budget_ms": 150
+      },
+      "raw_artifact": 15957851004
+    },
+    "qualification": "PARTIAL; green technical matrix is not complete release acceptance"
+  },
+  "qualified_source_revision": "27f42b68859639536852a613ea41bb1d0007f93a",
+  "requirement_mapping": {
+    "R01": [
+      "A1",
+      "F1",
+      "F3"
+    ],
+    "R02": [
+      "A2",
+      "A3",
+      "A5"
+    ],
+    "R03": [
+      "B1",
+      "B2",
+      "B3",
+      "B4",
+      "B5"
+    ],
+    "R04": [
+      "C1",
+      "C2",
+      "C3",
+      "C4",
+      "C5"
+    ],
+    "R05": [
+      "D1",
+      "D2",
+      "D3",
+      "D4",
+      "D5"
+    ],
+    "R06": [
+      "E1",
+      "E2",
+      "E5"
+    ],
+    "R07": [
+      "E3",
+      "E4"
+    ],
+    "R08": [
+      "A4",
+      "F2"
+    ],
+    "R09": [
+      "B5",
+      "C5",
+      "D5",
+      "F3",
+      "F5"
+    ],
+    "R10": [
+      "A1",
+      "F1",
+      "F4",
+      "F5"
+    ],
+    "R11": {
+      "state": "DEFERRED",
+      "scope": "G–L advanced extensions, not A–F"
+    },
+    "R12": {
+      "state": "VERIFIED_INITIAL_NEUTRAL_SCOPE",
+      "gates": [
+        "F2"
+      ],
+      "deferred": "K,L native consuming-repository integrations remain unqualified"
+    }
+  },
+  "previous_source_sha256": {
+    "src/aetherbio/__init__.py": "9ce46db6b6f361c4a761588275b93dc1552624af381a01c1fea6d9a1da4917f7",
+    "src/aetherbio/analysis.py": "0657e979408deebfc01de87a8aaf946f46b2d0af130039f5eae9ff02a5dc5145",
+    "src/aetherbio/cli.py": "f2e19b33fec449f2c7037d8f7c97c0415535a7a21c0c0fb4102dee9df43485d5",
+    "src/aetherbio/core.py": "4e8d328f90b8a606264a8f5f0f3f0690045ef10c02c621332e3776c2211abdcc",
+    "src/aetherbio/errors.py": "5d4acaf72a050f8696cc6eb69f650b0191cd864ebc2c2f0cac25af3ca30abbc6",
+    "src/aetherbio/examples/boolean-clock.json": "8d3ac488af1cc4eee37ddf283c9254bf9df4bd6de6698d18605da5982c156c47",
+    "src/aetherbio/examples/catalyst-incidence.json": "4154a1734b205c9ff8cb61cce3e509f56217aac6ac0c99b4490efe2499cef27c",
+    "src/aetherbio/examples/closed-compartments.json": "c3cdc8ed3b2209ea2948d0a165df016423466f7c09cef5010cc8419a6f44180c",
+    "src/aetherbio/examples/competition.json": "fc6e9597261b5feeefb26f30e9df1fc0ebe485b17aa38102d2f0a326149437b0",
+    "src/aetherbio/examples/enzyme-saturation.json": "ed880ce94a46782aa0a1275ba85907c951d8bbdc42f3fbcd750a6cd16d938e67",
+    "src/aetherbio/examples/exponential-decay.json": "7c49cdd1408bdafe8fa6d755f4b7d4200a7db38b3b5ba00f48081d5222e8c4f4",
+    "src/aetherbio/examples/latent-compartments.json": "aa7f4bdd4bc6f956ca5abb7c336d2145d2e94a65ac36bcbc0ca0c235cbe10799",
+    "src/aetherbio/examples/logistic-growth.json": "d13cf523963badf0e584f96d129204f2636fa9e21ccf131ac1ffd8997247bb6e",
+    "src/aetherbio/examples/logistic-prey.json": "9371305cd7eed7b5bb187249452d9ded35406165bbf27060c2a0276939147b34",
+    "src/aetherbio/examples/negative-feedback.json": "238ac27e27deb768e4ba0720541c516223d4a71e70b324dbce71615a574d1185",
+    "src/aetherbio/examples/open-network.json": "84dd00befb0860df327fc7f3013d322ea2649d9d6859fd953e206e72f077abaa",
+    "src/aetherbio/examples/predator-prey.json": "83c27a20528f8946737dec2e8dbc32e537cc8142dcdbffe1feeb773494f75e6b",
+    "src/aetherbio/examples/reversible-transfer.json": "12362551e6848d8118f9d946e49da9d329ef5836e90736fc0616402976042466",
+    "src/aetherbio/examples/solver-tolerance.json": "033e065f2f9ba74a9f8f74740e2d6c47d06165debe30fd0d6d3ceb46d7907dcd",
+    "src/aetherbio/examples/stochastic-decay.json": "290b1dae8683e4fe3c15c961f8bc7283afbc0ccf664f2efeeb6df227587c7bc5",
+    "src/aetherbio/examples/stochastic-transfer.json": "916b27bb8c30312930e61557a02a5e7caa66fb8bc78ea290cb903cd2763a8558",
+    "src/aetherbio/examples/sweep-and-compare.json": "de295b4a6855f0f110c8e77934085f78a93e93e875bbf07ec05f615a7e7d8196",
+    "src/aetherbio/render.py": "9d659024cbcfa1ffb53a4bbd1bf4d8b0d87e25519a09a07fd6f38698f9a49372",
+    "src/aetherbio/schema.py": "6dd172774d4a65050261fd55055d4f108537b3588d8f6330248e1a1df6b056d9",
+    "src/aetherbio/sdk.py": "de4b1d2fe503079271bfd12148de4872e11242d7af24956027b113c37f3666d6",
+    "src/aetherbio/storage.py": "eb1fccdbfcaedd33a534c7f91234a3f6c9c64a482199f214f41a200e5110d5aa",
+    "src/aetherbio/studio/__init__.py": "a80e5fd098c41331fdd2c82ba1ac77ec903c814a0e1a8aa3042210dea11acb52",
+    "src/aetherbio/studio/api.py": "d0682597aa8d57d7e6ff48a278846bb2ce06443c1053f68c253c852b2d94ab54",
+    "src/aetherbio/studio/jobs.py": "e59afeca1074c0ac6e0623f0b0eef4898251f2f64202e70e72dd74d8aa1a7ef5",
+    "src/aetherbio/studio/static/app.js": "185d75a9d916942c318e56b814ef7c0705807efa36d480a920ce7e073afca902",
+    "src/aetherbio/studio/static/index.html": "5ed0d805a42bcc8b2a66eb5dfeea839d5ab6b8264e96662138fa9a5ce88d2ead",
+    "src/aetherbio/studio/static/style.css": "70a48eb99bcd14df3dae9b2fbf19461486da09c9264f0e4455254bea7cc52a00",
+    "src/aetherbio/units.py": "8af702a8deb4727593e390b9fa85c31f2e2584c33dfd68af3eb4b49df5b9209d",
+    "tests/test_adversarial.py": "ce8cb21558ccfb521f3f8319bd03cc38effaf99a23e65cfc258640e31a648a5a",
+    "tests/test_browser.py": "78760031e2681a0b2a3c74f40d77beb08808375aafc9a1eb7271361e904e8e26",
+    "tests/test_closure.py": "c8454a33225479893493d65b17c960639a50dbb7894c2583bc5cff55688bb7e1",
+    "tests/test_hardening.py": "9a3f814faffb8cedbf74dddcf4516e61e57d14ded1afbfab5f182c7cd1c7ba24",
+    "tests/test_integration.py": "562f5d38d71eb2c8c4b4566ea95fb1c35b299c049b0c1f51a71fc98b19c0115d",
+    "tests/test_packaging.py": "aa63142016d33a2085984b6edc95bc45408dbeeedcc7f817a77083657e5fcf53",
+    "tests/test_properties.py": "628b215280d4b71764497902a67779f12f79e02d5dc10e86038104623a2dfc9d",
+    "tests/test_reference.py": "8d93d04948adada8bf181b3222f050c1b82190ed7b7a3c16556ebddd29de949e",
+    "scripts/aetherbio.ps1": "aff7ff3f341943ca1db67bd5b868bc2be870149faeee9b9e38e80dc5ed2862ed",
+    "scripts/aetherbio.sh": "4e142dad148f147506cca6a404362fa427ccd327e3714a8485fdd22496a76b46",
+    "scripts/install.ps1": "b8315e2e13ee01f965d6225ab95c1cce568927f0063febe5dd5977e52ff6da32",
+    "scripts/install.sh": "19a91e8d7570839d75fcbbeb18a53e76fc6af71bc75304fde58bf5819cfa4962",
+    "scripts/lock_wheelhouse.py": "10a6d1dfd8fe73691a074ec081674e0e7312cf40b595fc14b1d588ccde001c3b",
+    "scripts/verify_installed.py": "5782959b7e9471ac065a00a03d737799f2743a4ac4fd9debc3186be9b327345a",
+    "scripts/verify_installers.py": "43d508601567ca8b0daf0245d596d0bdb5b29a953947e514f34f50bfea420612",
+    "benchmarks/plans/core.json": "24b2990608b374106f27d047de43371d031fa8d691881b659f29b9a6526818b0",
+    "benchmarks/run.py": "7aa6226cfbc72575cd59af24d2db506e71e88e49aa31d95bac5639a8d290baf6",
+    "schemas/exchange-v1.json": "c687b6c416066b201bc643e622815227f7c6fa2d5e9a22d854e873cb49c72641",
+    "schemas/project-v1.json": "e8373fbdc59e68811b9d89f3ff3ebae51ef4e21f2451d25ee7605a766312f531",
+    "schemas/result-v1.json": "6204cdc0e9c592de3344f23f77d096243511d131ba4b94310916c34ed627bbfa",
+    ".github/workflows/ci.yml": "71a065cbf46489cac3ff65eb2d3a164ba7c0dc7a92b278f85144bdb99268a040",
+    ".github/workflows/release.yml": "d92968e31d13564408567df1bd16378070e70137fdcca1bba8d5353d96d29579"
+  },
+  "handoff_blob_sha": "4995bc79a92cb336291fbe3cd2367559e1b0c50b"
+}

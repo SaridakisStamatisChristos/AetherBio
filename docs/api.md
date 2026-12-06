@@ -1,0 +1,7 @@
+# SDK and local API
+
+`aetherbio.sdk` exports `load_project`, `validate`, `compile_model`, `simulate`, `run_plan`, `analyze`, `save_revision`, `open_revision`, `write_result`, `open_result`, `render`, `render_plate`, `render_ensemble`, `animate`, `exchange` and `open_exchange`. Simulation returns immutable arrays and explicit terminal status. Model and experiment hashes separate numerical inputs from the presentation layout; revisions include both. The neutral `bio.exchange/v1` packet contains checked run artifacts and long-form CSV, and has no executable expressions. No native consumer-specific adapter is claimed.
+
+The loopback `/api/v1` API exposes examples, projects/revisions, validation, jobs/cancel, results/arrays, plans/cases, exports, animations and JSON imports. Mutations require the same-origin session token. All file identifiers are bounded tokens, not arbitrary local paths. Result arrays are paginated; integer tables carry exact decimal strings for browser use. The browser rejects edits of integers outside its safe numeric range; use CLI/SDK for the full int64 domain.
+
+CSV retains the six v1 state columns and adds a trailing `scope` column so standalone data cannot lose its synthetic-model limitation. NPZ arrays are interpreted with their mandatory verified result metadata, never as empirical observations. Still image metadata, animation timelines, and video comments preserve the same scope.
